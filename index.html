@@ -183,9 +183,9 @@
   #judgeActionArea { width:100%; }
   .judge-act-btn { width:min(340px,100%); padding:17px 0; font-size:20px; font-weight:bold; }
   .judge-act-btn:disabled { opacity:.4; }
-  /* ヒント・答えの確認ポップアップだけ、基準アプリのモーダル並みの
-     大きさにする（本文 clamp(20px,5.6vw,26px) 太字、ボタン18px）。
-     並び替え警告・やめる確認は従来の大きさのまま */
+  /* ヒント・答え・やめるの確認ポップアップは、基準アプリのモーダル
+     並みの大きさにする（本文 clamp(20px,5.6vw,26px) 太字、ボタン18px）。
+     並び替え警告は従来の大きさのまま */
   #reorderModal.big-confirm > div { padding:28px 30px !important; }
   #reorderModal.big-confirm #reorderModalText { font-size:clamp(20px,5.6vw,26px) !important; font-weight:bold; line-height:1.5; }
   #reorderModal.big-confirm #reorderYesBtn, #reorderModal.big-confirm #reorderNoBtn { font-size:18px; padding:14px 42px !important; }
@@ -920,6 +920,12 @@ function makeNumber(minD, maxD, vary){
   }
   if(genPlaces <= 0) return intPart;
   const p = genPlaces;
+  /* 小数オンのときの特別ルール: 一の位は必ず0にする。桁数は整数部の
+     桁数（一の位の0も1桁に数える）で、桁数1のときは整数部が0になる
+     （0.xxx の数）。例: 最小2桁・最大3桁・小数第2位までなら
+     230.5 / 20.04 / 150.32 のような数になる（PC版と同じ） */
+  if(d <= 1) intPart = 0n;
+  else intPart = BigInt(rand(10 ** (d - 2), 10 ** (d - 1) - 1)) * 10n;
   const f = rand(0, p);   // 小数部の長さ（0なら整数）
   let frac = 0n;
   if(f > 0){
@@ -963,18 +969,20 @@ function hikiNeverPossible(minD, maxD, mouth, places){
      10^(最小桁数-1) ずつ引く。これでも答えが1以上残せる設定だけ作れる。
      小数オンの時は、値を 10^places 倍した単位で同じ判定をする */
   const p = places || 0;
-  const lo = minD >= 1 ? 10n ** BigInt(minD - 1 + p) : 1n;
-  return (10n ** BigInt(maxD + p) - 1n) - BigInt(mouth - 1) * lo >= 1n;
+  const lo = absRangeP(minD, p)[0];
+  const hi = absRangeP(maxD, p)[1];
+  return hi - BigInt(mouth - 1) * lo >= 1n;
 }
 function hikiNeverPossibleNr(minD, maxD, mouth, places){
   /* 「引き続ける・マイナスにならない」が「同じ数字の連続オフ」でも
      作れる設定か。引く数が隣同士で同じになれない分、最小合計は
      lo, lo+1, lo, lo+1, … と交互に積んだものになる */
   const p = places || 0;
-  const lo = minD >= 1 ? 10n ** BigInt(minD - 1 + p) : 1n;
+  const lo = absRangeP(minD, p)[0];
+  const hi = absRangeP(maxD, p)[1];
   let alt = 0n;
   for(let k = 0; k < mouth - 1; k++) alt += (k % 2 === 0 ? lo : lo + 1n);
-  return (10n ** BigInt(maxD + p) - 1n) - alt >= 1n;
+  return hi - alt >= 1n;
 }
 function makeHikitsuzukeruNegative(minD, maxD, mouth, vary, noRepeat){
   /* 「引き続ける・答えがマイナスになる」を構成的に作る。1口目は
@@ -984,8 +992,7 @@ function makeHikitsuzukeruNegative(minD, maxD, mouth, vary, noRepeat){
      引く数の合計を抑えてしまい、条件を満たす候補がほぼ出なかった。
      作れない設定（口数2など）では null を返す */
   const p = genPlaces;
-  const firstLo = 10n ** BigInt(maxD + p);
-  const firstHi = 10n ** BigInt(maxD + 1 + p) - 1n;
+  const [firstLo, firstHi] = absRangeP(maxD + 1, p);
   for(let t = 0; t < 300; t++){
     const plan = vary ? digitPlan(minD, maxD, mouth - 1) : null;
     const rest = [];
@@ -995,12 +1002,13 @@ function makeHikitsuzukeruNegative(minD, maxD, mouth, vary, noRepeat){
       if(plan !== null) d = plan[i];
       else if(vary) d = rand(minD, maxD);
       else d = minD;
-      const loD = d >= 1 ? 10n ** BigInt(d - 1 + p) : 1n;
-      const hiD = d >= 1 ? 10n ** BigInt(d + p) - 1n : 10n ** BigInt(p) - 1n;
+      const [loD, hiD] = absRangeP(d, p);
       let val = null;
       for(let k = 0; k < 12; k++){
-        // 合計が大きくなるよう、桁の範囲の上半分から選ぶ
-        const cand = randBigBetween(loD + (hiD - loD) / 2n, hiD);
+        // 合計が大きくなるよう、桁の範囲の上半分から選ぶ。
+        // 小数オンのときは一の位0の特別ルールで出せる数字だけ
+        const cand = pickValid(loD + (hiD - loD) / 2n, hiD, d, true);
+        if(cand === null) break;
         if(noRepeat && rest.length && cand === rest[rest.length - 1]) continue;
         val = cand; break;
       }
@@ -1011,7 +1019,8 @@ function makeHikitsuzukeruNegative(minD, maxD, mouth, vary, noRepeat){
     let totalRest = 0n; for(const v of rest) totalRest += v;
     if(totalRest <= firstLo) continue;
     const hi = firstHi < totalRest - 1n ? firstHi : totalRest - 1n;
-    const first = randBigBetween(firstLo, hi);
+    const first = pickValid(firstLo, hi, maxD + 1, false);
+    if(first === null) continue;
     return [first, ...rest.map(v => -v)];
   }
   return null;
@@ -1044,7 +1053,7 @@ function makeHikitsuzukeruNever(minD, maxD, mouth, vary, noRepeat){
   /* 「引き続ける・マイナスにならない」を構成的に作る。1口目は最大桁数。
      途中経過から次に引ける上限を計算しながら決めるので、途中も答えも
      必ずプラスに収まる。作れない設定では null を返す */
-  const lo = minD >= 1 ? 10n ** BigInt(minD - 1 + genPlaces) : 1n;
+  const lo = absRangeP(minD, genPlaces)[0];
   let bestBuilt = null;   // (割合の崩れ, 問題) 一番崩れていない完成品
   for(let t = 0; t < 300; t++){
     const first = makeNumber(maxD, maxD, false);
@@ -1140,10 +1149,71 @@ function subPositions(mouth, count, arrange, answerMode){
 }
 function absRangeP(digits, places){
   /* 桁数 digits の数字の絶対値が取りうる範囲（拡大整数・BigInt）。
-     小数オンの時は整数部の桁数が digits で、0ちょうどは含まない */
+     0ちょうどは含まない。小数オンの時は一の位が0の数字だけが出る
+     特別ルールがあるので、桁数1のときは1未満の数（整数部0）だけ、
+     桁数2以上のときは一の位が0の整数部を持つ数だけが範囲になる */
+  if(places > 0){
+    if(digits >= 2)
+      return [10n ** BigInt(digits - 1 + places),
+              10n ** BigInt(digits + places) - 10n ** BigInt(places + 1) + 10n ** BigInt(places) - 1n];
+    return [1n, 10n ** BigInt(places) - 1n];
+  }
   if(digits >= 1)
-    return [10n ** BigInt(digits - 1 + places), 10n ** BigInt(digits + places) - 1n];
-  return [1n, 10n ** BigInt(Math.max(places, 1)) - 1n];
+    return [10n ** BigInt(digits - 1), 10n ** BigInt(digits) - 1n];
+  return [1n, 9n];
+}
+function validCeil(x, digits, places){
+  /* 桁数 digits・小数 places 位で「出せる数字」のうち、x 以上の最小のもの。
+     無ければ null。小数オフのときは全ての整数が出せる */
+  if(places <= 0) return x;
+  if(x <= 0n) return absRangeP(digits, places)[0];
+  const scale = 10n ** BigInt(places);
+  if(digits <= 1) return x <= scale - 1n ? x : null;
+  const ip = x / scale;
+  const loIp = 10n ** BigInt(digits - 1), hiIp = 10n ** BigInt(digits) - 10n;
+  if(ip < loIp) return loIp * scale;
+  if(ip > hiIp) return null;
+  if(ip % 10n === 0n) return x;
+  const nip = (ip / 10n + 1n) * 10n;
+  return nip <= hiIp ? nip * scale : null;
+}
+function validFloor(x, digits, places){
+  /* 桁数 digits・小数 places 位で「出せる数字」のうち、x 以下の最大のもの。
+     無ければ null */
+  if(places <= 0) return x;
+  const scale = 10n ** BigInt(places);
+  if(digits <= 1){
+    if(x < 1n) return null;
+    return x >= scale ? scale - 1n : x;
+  }
+  const ip = x / scale;
+  const loIp = 10n ** BigInt(digits - 1), hiIp = 10n ** BigInt(digits) - 10n;
+  if(ip > hiIp) return hiIp * scale + (scale - 1n);
+  if(ip < loIp) return null;
+  if(ip % 10n === 0n) return x;
+  const fip = (ip / 10n) * 10n;
+  return fip >= loIp ? fip * scale + (scale - 1n) : null;
+}
+function pickValid(a, b, digits, preferHigh){
+  /* [a, b] の範囲内で、桁数 digits の「出せる数字」を1つ選ぶ。
+     出せる数字が無ければ null。preferHigh の端に寄せて選ぶ
+     （PC版 _pick_valid と同じ） */
+  if(a > b) return null;
+  if(genPlaces <= 0) return randBigBetween(a, b);
+  const loV = validCeil(a, digits, genPlaces);
+  const hiV = validFloor(b, digits, genPlaces);
+  if(loV === null || hiV === null || loV > hiV) return null;
+  const span = hiV - loV;
+  for(let t = 0; t < 60; t++){
+    const cand = makeNumber(digits, digits, false);
+    if(cand < loV || cand > hiV) continue;
+    if(t < 25 && span > 0n){
+      if(preferHigh && cand < loV + span / 3n) continue;
+      if(!preferHigh && cand > hiV - span / 3n) continue;
+    }
+    return cand;
+  }
+  return preferHigh ? hiV : loV;
 }
 function subFeasible(minD, maxD, mouth, vary, answerMode, subCount, places){
   /* ふつうの引き算（引き算の数を指定）で、答えモードの条件を満たす
@@ -1322,20 +1392,32 @@ function buildSubConstructive(minD, maxD, mouth, vary, answerMode, noRepeat, pos
       }
       if(a > b){ ok = false; break; }
       let val = null;
-      for(let t = 0; t < 12; t++){
-        let candV;
-        if(a >= b) candV = a;
-        else {
-          const span = b - a;
-          let jit = span / 3n; if(jit < 2n) jit = span < 2n ? span : 2n;
-          candV = preferHigh ? randBigBetween(b - jit, b) : randBigBetween(a, a + jit);
+      if(p > 0){
+        /* 小数オンのときは、一の位0の特別ルールで出せる数字だけを
+           区間内から選ぶ（区間に1つも無ければ作れない） */
+        for(let t = 0; t < 12; t++){
+          const candV = pickValid(a, b, lens[i], preferHigh);
+          if(candV === null) break;
+          if(noRepeat && out.length && candV === (out[out.length - 1] < 0n ? -out[out.length - 1] : out[out.length - 1])) continue;
+          val = candV; break;
         }
-        if(noRepeat && out.length && candV === (out[out.length - 1] < 0n ? -out[out.length - 1] : out[out.length - 1])) continue;
-        val = candV; break;
-      }
-      if(val === null){
-        if(a === b && !(noRepeat && out.length && a === (out[out.length - 1] < 0n ? -out[out.length - 1] : out[out.length - 1]))) val = a;
-        else { ok = false; break; }
+        if(val === null){ ok = false; break; }
+      } else {
+        for(let t = 0; t < 12; t++){
+          let candV;
+          if(a >= b) candV = a;
+          else {
+            const span = b - a;
+            let jit = span / 3n; if(jit < 2n) jit = span < 2n ? span : 2n;
+            candV = preferHigh ? randBigBetween(b - jit, b) : randBigBetween(a, a + jit);
+          }
+          if(noRepeat && out.length && candV === (out[out.length - 1] < 0n ? -out[out.length - 1] : out[out.length - 1])) continue;
+          val = candV; break;
+        }
+        if(val === null){
+          if(a === b && !(noRepeat && out.length && a === (out[out.length - 1] < 0n ? -out[out.length - 1] : out[out.length - 1]))) val = a;
+          else { ok = false; break; }
+        }
       }
       run += sign[i] > 0 ? val : -val;
       if(run < 0n) dipped = true;
@@ -1748,24 +1830,14 @@ function refreshSeriesState(){
   $("layoutRow").style.display = n < 2 ? "none" : "";
   $("layoutShapeLabel").textContent = n === 4 ? "四角" : (n >= 5 ? "多角形" : "三角");
 }
-/* 小数: オンなら「小数第何位まで」の行を出す。オンの間、最小桁数は
-   0で固定（変更できない）。オフに戻すと、オンにする前の最小桁数へ
-   戻り、0になっていた最大桁数は1へ戻す */
-let decPrevMin = null;
+/* 小数: オンなら「小数第何位まで」の行を出す。最小桁数は小数オンでも
+   固定しない（オンの間は0桁も選べる）。オフのときだけ、0桁は使えない
+   ので最小・最大が0なら1へ戻す */
 function refreshDecState(){
   const on = checkedVal("decMode", "off") === "on";
   $("decPlacesRow").style.display = on ? "" : "none";
-  const minEl = $("minDigits");
-  if(on){
-    if(decPrevMin === null) decPrevMin = minEl.value;
-    minEl.value = "0";
-    minEl.disabled = true;
-    setStepEnabled("minDigits", false);
-  } else {
-    if(decPrevMin !== null){
-      minEl.value = (decPrevMin === "" || decPrevMin === "0") ? "1" : decPrevMin;
-      decPrevMin = null;
-    } else if(minEl.value === "0") minEl.value = "1";
+  if(!on){
+    if($("minDigits").value === "0") $("minDigits").value = "1";
     if($("maxDigits").value === "0") $("maxDigits").value = "1";
     refreshDigitModeState();
   }
@@ -1939,11 +2011,6 @@ function refreshDigitModeState(){
   setStepEnabled("minDigits", useMin);
   // 使わない間は最小桁数の行を隠す（値はそのまま残る）
   $("minDigitsRow").style.display = useMin ? "" : "none";
-  // 小数オンの間は最小桁数0で固定（上の判定より優先する）
-  if(checkedVal("decMode", "off") === "on"){
-    $("minDigits").disabled = true;
-    setStepEnabled("minDigits", false);
-  }
 }
 document.querySelectorAll('input[name="digitMode"]').forEach(r => r.addEventListener("change", refreshDigitModeState));
 refreshDigitModeState();
@@ -2120,7 +2187,6 @@ function readConfig(){
     present: checkedVal("presentMode", "simul"),
     layout: "single"
   };
-  if(c.decOn) c.minD = 0;   // 小数オンの間、最小桁数は0で固定
   if(isNaN(c.series)) return startError("並列計算数には数値を入力してください。");
   if(checkedVal("seriesMode", "off") === "on" && (c.series < 2 || c.series > 12)) return startError("並列計算数は2〜12にしてください。");
   // 配置は組数と選択から確定させる（「形」は3組=三角、4組=四角、5組以上=多角形）
@@ -2236,7 +2302,75 @@ function readConfig(){
   // 物理的に表示できない速さは弾く（1つの数字の表示時間が短すぎると、
   // 画面に出る前に消えてしまい、数字として見えないため）
 
+  /* 表示の限界: 一番広い数字でも、最小の大きさまで縮めれば重ならず・
+     はみ出さずに収まる設定だけを通す。どうしても重なる・はみ出る
+     設定は、ここで設定できないようにする */
+  if(!displayFits(c)) return startError("数字が画面に収まりません。桁数・小数第何位まで・並列計算の数を減らしてください。");
   return c;
+}
+
+/* 一番広い表示（最大桁数＋小数部＋マイナス。引き続ける・答えが
+   マイナスのときは1口目が最大桁数+1桁）でも、最小の大きさ（6px）まで
+   縮めれば重ならず・はみ出さずに収まるか。数字フォントはスタート
+   画面で変えられるため、3種類のどれを選んでも収まることを見る。
+   画面の大きさは今の表示領域（PC版 _display_fit_ok と同じ考え方） */
+function displayFits(c){
+  let d = Math.max(1, c.maxD);
+  if(c.sub && c.subStyle === "hikitsuzukeru" && c.answerMode === "negative") d += 1;
+  const intRef = "8".repeat(d).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const intGuard = (c.sub ? "-" : "") + intRef;
+  const fracRef = c.decOn ? "." + "8".repeat(c.decPlaces) : "";
+  const W = window.innerWidth, H = window.innerHeight;
+  const positions = layoutPositions(c.series, c.layout, W, H);
+  const stage = document.createElement("div");
+  stage.style.cssText = "position:fixed;left:0;top:0;width:" + W + "px;height:" + H + "px;visibility:hidden;pointer-events:none;";
+  document.body.appendChild(stage);
+  const savedChoice = numFontChoice;
+  try{
+    for(const fam of Object.keys(FONT_FAMILY_BY_CHOICE)){
+      applyFontChoice(fam);
+      const cells = positions.map(p => {
+        const el = document.createElement("div");
+        el.className = "flash-cell";
+        el.style.left = (p[0] * 100) + "%";
+        el.style.top = (p[1] * 100) + "%";
+        stage.appendChild(el);
+        setCellContent(el, intGuard, fracRef);
+        el.style.fontSize = "6px";
+        return el;
+      });
+      setCellBoxes(6);
+      const rs = cells.map(el => inkRectOf(el));
+      const bs = cells.map(el => el.getBoundingClientRect());
+      const cx = i => (rs[i].left + rs[i].right) / 2;
+      const cy = i => (rs[i].top + rs[i].bottom) / 2;
+      const gapX = Math.max(inkWidthOf(cells[0], "9"), 1);
+      const GAP = 4;
+      let k = 1;
+      for(let i = 0; i < rs.length; i++){
+        const ax = (bs[i].left + bs[i].right) / 2, ay = (bs[i].top + bs[i].bottom) / 2;
+        const dl = ax - rs[i].left, dr = rs[i].right - ax;
+        const dt = ay - rs[i].top, db = rs[i].bottom - ay;
+        if(dl > 0) k = Math.min(k, (ax - GAP) / dl);
+        if(dr > 0) k = Math.min(k, (W - GAP - ax) / dr);
+        if(dt > 0) k = Math.min(k, (ay - GAP) / dt);
+        if(db > 0) k = Math.min(k, (H - GAP - ay) / db);
+        const gapY = Math.max(GAP, rs[i].height * 0.30);
+        for(let j = i + 1; j < rs.length; j++){
+          const dxj = Math.abs(cx(i) - cx(j)), dyj = Math.abs(cy(i) - cy(j));
+          const kx = dxj > 0 ? dxj / ((rs[i].width + rs[j].width) / 2 + gapX) : 0;
+          const ky = dyj > 0 ? dyj / ((rs[i].height + rs[j].height) / 2 + gapY) : 0;
+          k = Math.min(k, Math.max(kx, ky));
+        }
+      }
+      stage.innerHTML = "";
+      if(k < 0.999) return false;
+    }
+    return true;
+  } finally {
+    stage.remove();
+    applyFontChoice(savedChoice);
+  }
 }
 
 /* ---------- 設定の記憶（同じブラウザでは前回の設定を引き継ぐ） ---------- */
@@ -2283,7 +2417,7 @@ document.querySelectorAll('input[name="confirmNumSize"]').forEach(r =>
 function saveSettings(){
   try{
     const data = {
-      minDigits: (checkedVal("decMode", "off") === "on" && decPrevMin !== null) ? decPrevMin : $("minDigits").value, maxDigits: $("maxDigits").value,
+      minDigits: $("minDigits").value, maxDigits: $("maxDigits").value,
       mouth: $("mouth").value, totalSeconds: $("totalSeconds").value,
       seriesCount: $("seriesCount").value, seriesMode: checkedVal("seriesMode", "off"), seriesDefaultV2: true, accelTime: $("accelTime").value,
       accelMode: checkedVal("accelMode", "off"), accelChaos: checkedVal("accelChaos", "off"), accelPct: true, digitMode: checkedVal("digitMode", "maxonly"),
@@ -3497,7 +3631,7 @@ $("nextBtn").addEventListener("click", () => {
 });
 /* やめる: 確認してからトップへ戻る（速度の変動も元に戻す） */
 $("stopBtn").addEventListener("click", () =>
-  showReorderConfirm("途中ですがやめますか？", () => { resetSpeed(); goHome(); }));
+  showReorderConfirm("途中ですがやめますか？", () => { resetSpeed(); goHome(); }, true));
 $("homeBtn2").addEventListener("click", goHome);
 $("reverseBtn").addEventListener("click", () => {
   // 記録済みの数字を逆順にする（新しい数字は作らない）。並列計算では組ごとに逆順。
