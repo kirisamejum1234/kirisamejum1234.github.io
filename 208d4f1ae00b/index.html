@@ -31,6 +31,11 @@
   html[data-font="klee"] { --numf:'KleeOneLocal',sans-serif; }
   html[data-font="klee_bold"] { --numf:'KleeOneLocalBold',sans-serif; }
   .numfont, #settingsScreen input[type="number"], #settingsScreen input[type="text"], #confirmQuestions, .pad-grid button { font-family:var(--numf); }
+  /* キーパッドの ⌫・決定は数字フォントを使わない（PC版と同じ分け方。
+     ⌫ は数字フォント3種すべてに字形が無く、決定は ABACUS2 に無いため、
+     --numf のままだとその2キーだけ別フォントにフォールバックして
+     同じキーパッドの中で字体が混ざっていた。ver.20261127-2） */
+  .pad-grid [data-key="back"], .pad-grid [data-key="next"] { font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif; }
   html[data-font="klee_bold"] .numfont, html[data-font="klee_bold"] #settingsScreen input { -webkit-text-stroke:.03em; }
   .screen { display:none; width:100%; height:100%; flex-direction:column; align-items:center; justify-content:center; padding:20px; }
   .screen.active { display:flex; }
@@ -55,10 +60,12 @@
   .row .stepper input { width:78px; padding-left:6px; padding-right:6px; }
   .stepper.sec .stepbtn { width:38px; height:42px; }
   .stepper.sec { gap:3px; }
-  .row .stepper.sec input { width:94px; padding-left:6px; padding-right:6px; }
+  /* 数字入力の枠は全行で同じ大きさにそろえる（ユーザー指示
+     2026-11-28、多機能版 Personal Web と同じ） */
+  .row .stepper.sec input { width:78px; padding-left:6px; padding-right:6px; }
   /* 加速行はボタンが多い（±10・±1・±0.1＋符号切替）ので少し詰める */
   #accelRow .stepbtn { width:32px; }
-  #accelRow .stepper input { width:70px; }
+  #accelRow .stepper input { width:78px; }
   /* 符号切替ボタン: iPhone の数字キーパッドにはマイナスキーが無いため、
      加速（マイナス可）の欄の横に置いて符号を反転できるようにする */
   .signbtn { width:36px; height:42px; flex:none; font-size:12px; font-weight:bold; line-height:1; padding:0;
@@ -78,15 +85,18 @@
   .btnrow-settings { display:flex; gap:12px; justify-content:center; margin-top:26px; }
   /* 設定画面のボタン列（ver.20261123-1、ユーザー指示）: 行を画面の
      内容幅いっぱいに広げ、「戻る」「次へ」を横に大きくする
-     （現行幅の比率 82:122 ≒ 2:3 で残り幅を配分）。「全画面」は
-     内容なりの幅のまま。フォントサイズは変えないので文字が
-     はみ出すことはない。設定画面には終了ボタンは無い（終了は
-     最初の画面の「終了」から）。 */
+     （現行幅の比率 82:122 ≒ 2:3 で残り幅を配分）。フォントサイズ
+     は変えないので文字がはみ出すことはない。設定画面には終了
+     ボタンは無い（終了は最初の画面の「終了」から）。全画面ボタン
+     は左上の固定ボタンに統一したためこの行には置かない
+     （ver.20261128-1） */
   #settingsScreen .btnrow-settings { align-self:stretch; }
   #settingsScreen .btnrow-settings #settingsBackBtn { flex:2 1 0; }
   #settingsScreen .btnrow-settings #startBtn { flex:3 1 0; }
-  #resultScreen .btnrow-settings { flex-wrap:wrap; gap:8px; }
-  #resultScreen .btnrow-settings button { padding:12px 8px; font-size:13px; white-space:nowrap; }
+  /* リザルトのボタン行: 多機能版Webと同じ寸法（19px太字・padding
+     17px 8px・地色 #2b2b2b、5列グリッド）。ver.20261126-2 で拡大 */
+  #resultScreen .btnrow-settings { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; }
+  #resultScreen .btnrow-settings button { padding:17px 8px; font-size:19px; font-weight:bold; white-space:nowrap; background:#2b2b2b; }
   /* 数字表示 */
   #flashScreen, #countScreen { padding:0; }
   .circle-wrap { width:100%; height:100%; display:flex; align-items:center; justify-content:center; }
@@ -145,7 +155,9 @@
   .stepbtn.pressed { opacity:.75; }
   /* 判定画面の速度ボタン: 選んでいるものを緑で出す */
   .speed-row { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:16px; }
-  .speed-row button { padding:10px 12px; font-size:14px; }
+  /* 速度ボタンも多機能版Webと同じ寸法（17px太字・padding 12px 18px、
+     地色 #2b2b2b）。ver.20261126-2 で拡大 */
+  .speed-row button { padding:12px 18px; font-size:17px; font-weight:bold; background:#2b2b2b; }
   .speed-row button.speed-sel { background:#ffd400; color:#000; font-weight:bold; }
   /* カウントダウン設定行: 丸（44vmin固定）の真下に絶対配置し、丸の
      中央位置は従来どおり崩さない。カウントダウン画面が消えれば一緒に消える */
@@ -157,8 +169,55 @@
   .judge-detail { font-size:19px; line-height:1.9; margin-top:12px; text-align:center; }
   .judge-detail .val { font-size:30px; font-weight:bold; white-space:nowrap; }
   .bottom-area { position:fixed; left:0; right:0; bottom:0; background:#000; z-index:5; }
-  .bottom-buttons { display:flex; gap:8px; padding:12px 12px calc(12px + env(safe-area-inset-bottom)); background:#000; }
-  .bottom-buttons button { flex:1; padding:12px 2px; font-size:12px; white-space:nowrap; }
+  /* 判定画面の下部ボタン列: 多機能版Webと同じ寸法（20px太字・
+     padding 17px 6px・地色 #2b2b2b、5列グリッド）。ver.20261126-2
+     で拡大（従来は 12px） */
+  .bottom-buttons { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; padding:14px 14px calc(14px + env(safe-area-inset-bottom)); background:#000; }
+  .bottom-buttons button { padding:17px 6px; font-size:20px; font-weight:bold; white-space:nowrap; background:#2b2b2b; }
+  /* 判定画面の「答えを見る」「もう一度入力する」: 多機能版Webの
+     .judge-act-btn と同じ（幅 min(340px,100%)・padding 17px 0・
+     20px太字・地色 #2b2b2b）。縦に積んで中央に置く */
+  .judge-act-btn { display:block; width:min(340px,100%); margin:8px auto; padding:17px 0; font-size:20px; font-weight:bold; background:#2b2b2b; }
+  .judge-act-btn:disabled { opacity:.4; }
+  /* 「答えを見ますか？」「途中ですがやめますか？」の確認は、
+     多機能版Webの big-confirm と同じ大きさにする（本文
+     clamp(20px,5.6vw,26px) 太字、ボタン 18px・padding 14px 42px）。
+     止める確認も ver.20261128-6 で同じ大きさにそろえた */
+  #confirmModal.big-confirm #confirmModalBox { padding:28px 30px !important; }
+  #confirmModal.big-confirm #confirmModalText { font-size:clamp(20px,5.6vw,26px) !important; font-weight:bold; line-height:1.5; }
+  #confirmModal.big-confirm #confirmYesBtn, #confirmModal.big-confirm #confirmNoBtn { font-size:18px; padding:14px 42px !important; }
+  /* 狭い画面では判定・リザルトのボタンを2段（漢字）にして、文字を
+     小さくせずに収める（多機能版Webと同じ考え方）。ひらがなは
+     文字が長いので 2+2+1 段にする。ブレークポイントは多機能版の
+     900px より広めの 1040px（ひらがなの最長ラベルが1段に収まる
+     境界に合わせた） */
+  @media (max-width:1040px){
+    .bottom-buttons { grid-template-columns:repeat(6,1fr); }
+    .bottom-buttons button { grid-column:span 2; font-size:18px; padding:16px 4px; }
+    .bottom-buttons button:nth-child(4), .bottom-buttons button:nth-child(5) { grid-column:span 3; }
+    #judgeScreen .screen-inner { padding-bottom:210px; }
+    #resultScreen .btnrow-settings { grid-template-columns:repeat(6,1fr); }
+    #resultScreen .btnrow-settings button { grid-column:span 2; font-size:17px; padding:16px 6px; }
+    #resultScreen .btnrow-settings button:nth-child(4), #resultScreen .btnrow-settings button:nth-child(5) { grid-column:span 3; }
+    html[data-script="hiragana"] .bottom-buttons button,
+    html[data-script="hiragana"] #resultScreen .btnrow-settings button { grid-column:span 3; }
+    html[data-script="hiragana"] .bottom-buttons button:nth-child(5),
+    html[data-script="hiragana"] #resultScreen .btnrow-settings button:nth-child(5) { grid-column:span 6; }
+    html[data-script="hiragana"] #judgeScreen .screen-inner { padding-bottom:260px; }
+  }
+  @media (max-width:480px){
+    .bottom-buttons { gap:8px; padding:12px 10px calc(12px + env(safe-area-inset-bottom)); }
+    .bottom-buttons button { font-size:17px; padding:15px 4px; }
+    #resultScreen .btnrow-settings { gap:8px; }
+    #resultScreen .btnrow-settings button { font-size:16px; padding:15px 4px; }
+    /* 480px以下は漢字も 2+2+1 段にし、文字サイズを保つ */
+    .bottom-buttons button, #resultScreen .btnrow-settings button { grid-column:span 3; }
+    .bottom-buttons button:nth-child(5), #resultScreen .btnrow-settings button:nth-child(5) { grid-column:span 6; }
+    html[data-script="hiragana"] .bottom-buttons button,
+    html[data-script="hiragana"] #resultScreen .btnrow-settings button { font-size:15px; }
+    #judgeScreen .screen-inner { padding-bottom:240px; }
+    html[data-script="hiragana"] #judgeScreen .screen-inner { padding-bottom:240px; }
+  }
   #resultScreen .screen-inner { justify-content:flex-start; padding-top:34px; }
   .result-table-wrap { width:100%; overflow-x:auto; }
   #resultScreen table { margin:14px auto; }
@@ -171,24 +230,40 @@
   ::-webkit-scrollbar-track { background:#0d0d0d; }
   ::-webkit-scrollbar-thumb { background:#4a4a4a; border-radius:4px; }
   ::-webkit-scrollbar-thumb:hover { background:#6a6a6a; }
-  /* 全画面中は body の上部に帯（52px）を確保し、画面本体は帯の
+  /* 全画面中は body の上部に帯（74px）を確保し、画面本体は帯の
      下から始まるようにする（ver.20261123-4、ユーザー指示）。
      以前は .screen-inner の padding-top:56px で見出しだけを
      かわしていたため、スクロールした内容は半透明の終了ボタンの
      下を通っていた。帯方式ではスクロール範囲自体が帯の下に
      なるため、全画面中のどの画面でも・スクロールしても内容が
-     ボタンの下に入ることはない */
-  :fullscreen body { padding-top:calc(52px + env(safe-area-inset-top)); }
+     ボタンの下に入ることはない。帯の高さは終了ボタンの下端
+     （上余白10px＋ボタン56px）＋8px（ver.20261128-1 でボタン
+     拡大に合わせて 52px から変更） */
+  :fullscreen body { padding-top:calc(74px + env(safe-area-inset-top)); }
+  /* ウィンドウ表示では帯が無いため、左上の全画面ボタン（下端
+     66px）の下に見出し等の文字が入らないよう、.screen-inner の
+     上余白を広げて文字側を逃がす（ボタンの位置は変えない。
+     全画面中は帯が分離するのでこの余白は要らない。
+     ver.20261128-1、ユーザー補足指示） */
+  html:not(:fullscreen) .screen-inner { padding-top:76px; }
+  /* 結果画面は専用の padding-top 指定があるため、同じく専用指定で
+     上書きする（ウィンドウ表示のみ） */
+  html:not(:fullscreen) #resultScreen .screen-inner { padding-top:76px; }
   .screen :focus-visible { outline:2px solid #00b84f; outline-offset:2px; }
   .drag-scrolling, .drag-scrolling * { user-select:none !important; -webkit-user-select:none !important; }
-  #fsExitBtn { position:fixed; top:calc(10px + env(safe-area-inset-top)); left:calc(10px + env(safe-area-inset-left)); z-index:9999; background:rgba(28,28,28,.85); color:#bbb; border:1px solid #444; border-radius:6px; font-size:12px; padding:7px 12px; opacity:.55; }
-  #fsExitBtn:hover { opacity:.95; }
-  /* 全画面でないとき、同じ左上の隅に出す「全画面」ボタン。
-     どの画面からでも全画面にできるよう固定表示し、全画面中は
-     終了ボタンと入れ替わる（多機能版 Personal と同じ置き方。
-     ver.20261123-4、ユーザー指示） */
-  #fsEnterBtn { position:fixed; top:calc(10px + env(safe-area-inset-top)); left:calc(10px + env(safe-area-inset-left)); z-index:9999; background:rgba(28,28,28,.85); color:#bbb; border:1px solid #444; border-radius:6px; font-size:12px; padding:7px 12px; opacity:.55; }
-  #fsEnterBtn:hover { opacity:.95; }
+  /* 全画面ボタンは左上に固定し、「全画面」と「全画面を終了」を
+     同じ大きさで入れ替える（ver.20261128-1、全10アプリ共通の
+     ユーザー指示。位置は本家 Personal と同じ左上の隅 (10px)）。
+     大きさは、このアプリの他のボタンと同じ 16px で一番長い
+     文言（ひらがなの「ぜんがめんをしゅうりょう」）が収まる
+     寸法に固定する（入れ替えで大きさが変わらず、ひらがなでも
+     はみ出さない）。見た目は共通のデザインを押し付けず、この
+     アプリの他のボタンに合わせる: 黒い計算系画面では判定・
+     リザルトと同じ #2b2b2b の面・白文字・角丸10px、計算前の
+     クリーム画面では .fs-themed で白地・茶文字・タンの枠
+     （show() が画面に合わせて付け替える） */
+  #fsEnterBtn, #fsExitBtn { position:fixed; top:calc(10px + env(safe-area-inset-top)); left:calc(10px + env(safe-area-inset-left)); z-index:9999; width:236px; height:56px; padding:0; font-size:16px; white-space:nowrap; background:#2b2b2b; color:#fff; border:none; border-radius:10px; }
+  #fsEnterBtn.fs-themed, #fsExitBtn.fs-themed { background:#FFFFFF; color:#5A3E2B; border:3px solid #F0D9B5; }
   table { border-collapse:collapse; margin:14px 0; font-size:16px; }
   th, td { padding:7px 16px; text-align:center; }
   th { color:#999; font-size:13px; }
@@ -204,11 +279,11 @@
   /* inner の高さが固定されるため、子が flex で縮んで表が潰れないように */
   #resultScreen .screen-inner > * { flex:none; }
   #resultScreen .btnrow-settings { flex:none; width:100%; margin:0;
-    padding:12px 12px calc(12px + env(safe-area-inset-bottom)); background:#000; }
+    padding:14px 14px calc(14px + env(safe-area-inset-bottom)); background:#000; }
   @media (max-width:480px){
     h1 { font-size:26px; }
     .row input { width:92px; }
-    .row .stepper input { width:74px; }
+    .row .stepper input, .row .stepper.sec input { width:74px; }
     th, td { padding:6px 8px; }
     table { font-size:14px; }
     td.val { font-size:16px; }
@@ -216,7 +291,7 @@
     .judge-detail { font-size:17px; }
     #accelRow .stepbtn { width:28px; font-size:11px; }
     #accelRow .signbtn { width:32px; font-size:11px; }
-    #accelRow .stepper input { width:60px; }
+    #accelRow .stepper input { width:74px; }
   }
   /* ===== 子ども向けテーマ「クリーム・パステル」(ver.20261120-2) =====
      計算前の4画面（モード選択・級一覧・確認・自分で設定）だけに当てる。
@@ -309,6 +384,47 @@
   /* 全体の秒数・加速（％）のステッパーは右寄せにする。折り返して
      下の行に出たときも右端にそろう（ver.20261121-3、Personal と同じ） */
   #settingsScreen .row.sec-row .stepper { margin-left:auto; }
+  /* 数字を入力できる枠の横位置を「全体の秒数」の行にそろえる
+     （ユーザー指示 2026-11-28、多機能版 Personal Web と同じ）。
+     ±1つだけの行は、秒数の行より枠が右に寄るぶん（後ろのボタン
+     幅の差 34px）を右余白で戻す。枠の大きさは全行で統一済み */
+  #settingsScreen .stepper.align-total { margin-right:34px; }
+  /* 数字の行は、見出しとステッパーが収まらない幅（ひらがな等）
+     ではステッパーを下の段へ折り返し、右端でそろえる */
+  #settingsScreen .row.num-row { flex-wrap:wrap; }
+  #settingsScreen .row.num-row .stepper { margin-left:auto; }
+  /* 設定画面の行は、見出しと設定が収まらなければ設定側を下の段へ
+     自然な大きさのまま折り返す（詰め込まない。ひらがなで
+     「そろばんのひょうじほうほう」等がはみ出していたため。
+     ver.20261128-2）。折り返した設定は右端にそろえる */
+  #settingsScreen .row { flex-wrap:wrap; }
+  #settingsScreen .row > div:not(.vchoices) { margin-left:auto; }
+  /* 設定が複数行になる行は、項目名を1行目の設定と同じ高さに
+     そろえる（項目名だけ行の真ん中に下がって見えるのを防ぐ。
+     ユーザー指示 2026-11-28、Personal Web の top-align と同じ） */
+  #settingsScreen .row.top-align { align-items:flex-start; }
+  /* 加速（％）は全ボタンを1行に並べる（ユーザー指示 2026-11-28、
+     多機能版 Personal Web ver.20261123-17 の横展開。Web版のみ）。
+     並びは −10・−1・−0.1・符号ボタン・入力欄・＋0.1・＋1・＋10 で、
+     符号ボタンは入力欄の直前（左）。ボタンの大きさと入力欄の幅は
+     変えず、行を縦組みにしてステッパーを見出しの下に置くことで
+     1行に収める。このため、この行の入力欄の横位置は他の数字の
+     行とそろわない（了承済み。他の行の統一は維持）。
+     ver.20261128-2 で ±10 を下の段へ回した2段構成はここで置き換え */
+  #accelRow { flex-direction:column; align-items:stretch; gap:6px; }
+  #accelRow > label { min-width:0; }
+  #settingsScreen #accelRow .stepper.accel-step { margin-left:0;
+    flex-wrap:nowrap; justify-content:flex-end; }
+  /* 狭い画面では行全体を画面中央に配置し、端のボタンが切れない
+     ようにする（Personal のやり方） */
+  @media (max-width:400px){
+    #settingsScreen #accelRow .stepper.accel-step {
+      justify-content:center; }
+  }
+  /* ごく狭い画面ではボタン間の間隔だけ詰める（大きさは変えない） */
+  @media (max-width:340px){
+    #accelRow .stepper.sec { gap:1px; }
+  }
   /* 右側に置かれる選択肢グループは、折り返した行も右端にそろえる
      （ver.20261121-3、Personal の追加指摘と同じ直し方）。箱自体は
      右端まで届いていても、折り返して縦に積まれたラベルや、注記で
@@ -330,6 +446,9 @@
   /* 背景装飾レイヤー: 操作を受けず、内容の下にだけ敷く */
   .deco { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0; }
   .deco svg { display:block; }
+  /* ガーランドは meet（全体が必ず収まる）で描く。slice（cover）だと
+     画面幅と viewBox の比がずれた分だけ上下・左右が切り取られ、広い
+     画面では珠がほぼ見えなくなっていた（ver.20261127-1 で修正）。 */
   .deco-garland { position:absolute; top:0; left:0; width:100%; height:118px; }
   .deco-star { position:absolute; }
   .deco-star-l { left:5%; top:148px; width:52px; height:52px; }
@@ -386,13 +505,13 @@
 })();
 </script>
 
-<button id="fsExitBtn" type="button" style="display:none">全画面を終了</button>
-<button id="fsEnterBtn" type="button">全画面</button>
+<button id="fsExitBtn" class="fs-themed" type="button" style="display:none">全画面を終了</button>
+<button id="fsEnterBtn" class="fs-themed" type="button">全画面</button>
 
 <!-- モード選択（最初に表示） -->
 <section id="startScreen" class="screen active">
   <div class="deco" aria-hidden="true">
-    <svg class="deco-garland" viewBox="0 0 420 118" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path d="M-8,18 Q210,110 428,18" fill="none" stroke="#E8B04B" stroke-width="5"/><g><ellipse cx="28" cy="44" rx="27" ry="19" fill="#FF9F43"/><ellipse cx="20" cy="38" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="86" cy="63" rx="27" ry="19" fill="#FF7BA9"/><ellipse cx="78" cy="57" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="146" cy="75" rx="27" ry="19" fill="#3EC6B8"/><ellipse cx="138" cy="69" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="210" cy="79" rx="27" ry="19" fill="#FFD93D"/><ellipse cx="202" cy="73" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="274" cy="75" rx="27" ry="19" fill="#FF7BA9"/><ellipse cx="266" cy="69" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="334" cy="63" rx="27" ry="19" fill="#3EC6B8"/><ellipse cx="326" cy="57" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="392" cy="44" rx="27" ry="19" fill="#FF9F43"/><ellipse cx="384" cy="38" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g></svg>
+    <svg class="deco-garland" viewBox="0 0 420 118" preserveAspectRatio="xMidYMin meet" aria-hidden="true"><path d="M-8,18 Q210,110 428,18" fill="none" stroke="#E8B04B" stroke-width="5"/><g><ellipse cx="28" cy="44" rx="27" ry="19" fill="#FF9F43"/><ellipse cx="20" cy="38" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="86" cy="63" rx="27" ry="19" fill="#FF7BA9"/><ellipse cx="78" cy="57" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="146" cy="75" rx="27" ry="19" fill="#3EC6B8"/><ellipse cx="138" cy="69" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="210" cy="79" rx="27" ry="19" fill="#FFD93D"/><ellipse cx="202" cy="73" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="274" cy="75" rx="27" ry="19" fill="#FF7BA9"/><ellipse cx="266" cy="69" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="334" cy="63" rx="27" ry="19" fill="#3EC6B8"/><ellipse cx="326" cy="57" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="392" cy="44" rx="27" ry="19" fill="#FF9F43"/><ellipse cx="384" cy="38" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g></svg>
     <svg class="deco-star deco-star-l" viewBox="0 0 60 60" aria-hidden="true"><polygon points="30,3 36.8,20.7 55.7,21.7 40.9,33.6 45.9,51.8 30,41.5 14.1,51.8 19.1,33.6 4.3,21.7 23.2,20.7" fill="#FFC93D"/></svg>
     <svg class="deco-star deco-star-r" viewBox="0 0 60 60" aria-hidden="true"><polygon points="30,3 36.8,20.7 55.7,21.7 40.9,33.6 45.9,51.8 30,41.5 14.1,51.8 19.1,33.6 4.3,21.7 23.2,20.7" fill="#FF7BA9"/></svg>
     <div class="deco-bottom">
@@ -408,7 +527,7 @@
   <div style="display:flex;flex-direction:column;gap:16px;width:min(92vw,340px)">
     <button class="choice" id="gradeModeBtn" style="padding:20px 22px;font-size:19px">級で選ぶ</button>
     <button class="choice" id="customModeBtn" style="padding:20px 22px;font-size:19px">自分で設定する</button>
-    <button id="fsBtnTop">全画面</button>
+    <!-- 全画面ボタンは左上の固定ボタンに統一（ver.20261128-1） -->
     <button id="quitBtn">終了</button>
   </div>
   <p id="quitNote" class="small" style="display:none">終了するには、このタブ（またはウィンドウ）を閉じてください</p>
@@ -432,15 +551,20 @@
         <label><input type="radio" name="numSize" value="large" style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> 大</label>
         <label><input type="radio" name="numSize" value="xlarge" style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> 特大</label>
       </div></div>
+    <div class="row"><label>文字</label>
+      <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px">
+        <label><input type="radio" name="scriptMode" value="kanji" checked style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> 漢字</label>
+        <label><input type="radio" name="scriptMode" value="hiragana" style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> ひらがな</label>
+      </div></div>
   </div>
-  <p class="small">ver. 20261124-1</p>
+  <p class="small">ver. 20261128-6</p>
   </div>
 </section>
 
 <!-- 級の一覧 -->
 <section id="gradeListScreen" class="screen">
   <div class="deco" aria-hidden="true">
-    <svg class="deco-garland" viewBox="0 0 420 118" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path d="M-8,18 Q210,110 428,18" fill="none" stroke="#E8B04B" stroke-width="5"/><g><ellipse cx="28" cy="44" rx="27" ry="19" fill="#FF9F43"/><ellipse cx="20" cy="38" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="86" cy="63" rx="27" ry="19" fill="#FF7BA9"/><ellipse cx="78" cy="57" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="146" cy="75" rx="27" ry="19" fill="#3EC6B8"/><ellipse cx="138" cy="69" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="210" cy="79" rx="27" ry="19" fill="#FFD93D"/><ellipse cx="202" cy="73" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="274" cy="75" rx="27" ry="19" fill="#FF7BA9"/><ellipse cx="266" cy="69" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="334" cy="63" rx="27" ry="19" fill="#3EC6B8"/><ellipse cx="326" cy="57" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="392" cy="44" rx="27" ry="19" fill="#FF9F43"/><ellipse cx="384" cy="38" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g></svg>
+    <svg class="deco-garland" viewBox="0 0 420 118" preserveAspectRatio="xMidYMin meet" aria-hidden="true"><path d="M-8,18 Q210,110 428,18" fill="none" stroke="#E8B04B" stroke-width="5"/><g><ellipse cx="28" cy="44" rx="27" ry="19" fill="#FF9F43"/><ellipse cx="20" cy="38" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="86" cy="63" rx="27" ry="19" fill="#FF7BA9"/><ellipse cx="78" cy="57" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="146" cy="75" rx="27" ry="19" fill="#3EC6B8"/><ellipse cx="138" cy="69" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="210" cy="79" rx="27" ry="19" fill="#FFD93D"/><ellipse cx="202" cy="73" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="274" cy="75" rx="27" ry="19" fill="#FF7BA9"/><ellipse cx="266" cy="69" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="334" cy="63" rx="27" ry="19" fill="#3EC6B8"/><ellipse cx="326" cy="57" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="392" cy="44" rx="27" ry="19" fill="#FF9F43"/><ellipse cx="384" cy="38" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g></svg>
     <svg class="deco-star deco-star-l" viewBox="0 0 60 60" aria-hidden="true"><polygon points="30,3 36.8,20.7 55.7,21.7 40.9,33.6 45.9,51.8 30,41.5 14.1,51.8 19.1,33.6 4.3,21.7 23.2,20.7" fill="#FFC93D"/></svg>
     <svg class="deco-star deco-star-r" viewBox="0 0 60 60" aria-hidden="true"><polygon points="30,3 36.8,20.7 55.7,21.7 40.9,33.6 45.9,51.8 30,41.5 14.1,51.8 19.1,33.6 4.3,21.7 23.2,20.7" fill="#FF7BA9"/></svg>
     <div class="deco-bottom">
@@ -461,7 +585,7 @@
 <!-- 確認画面（級・自分で設定 共通、変えられるのは連続出題数だけ） -->
 <section id="confirmScreen" class="screen">
   <div class="deco" aria-hidden="true">
-    <svg class="deco-garland" viewBox="0 0 420 118" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path d="M-8,18 Q210,110 428,18" fill="none" stroke="#E8B04B" stroke-width="5"/><g><ellipse cx="28" cy="44" rx="27" ry="19" fill="#FF9F43"/><ellipse cx="20" cy="38" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="86" cy="63" rx="27" ry="19" fill="#FF7BA9"/><ellipse cx="78" cy="57" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="146" cy="75" rx="27" ry="19" fill="#3EC6B8"/><ellipse cx="138" cy="69" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="210" cy="79" rx="27" ry="19" fill="#FFD93D"/><ellipse cx="202" cy="73" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="274" cy="75" rx="27" ry="19" fill="#FF7BA9"/><ellipse cx="266" cy="69" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="334" cy="63" rx="27" ry="19" fill="#3EC6B8"/><ellipse cx="326" cy="57" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="392" cy="44" rx="27" ry="19" fill="#FF9F43"/><ellipse cx="384" cy="38" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g></svg>
+    <svg class="deco-garland" viewBox="0 0 420 118" preserveAspectRatio="xMidYMin meet" aria-hidden="true"><path d="M-8,18 Q210,110 428,18" fill="none" stroke="#E8B04B" stroke-width="5"/><g><ellipse cx="28" cy="44" rx="27" ry="19" fill="#FF9F43"/><ellipse cx="20" cy="38" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="86" cy="63" rx="27" ry="19" fill="#FF7BA9"/><ellipse cx="78" cy="57" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="146" cy="75" rx="27" ry="19" fill="#3EC6B8"/><ellipse cx="138" cy="69" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="210" cy="79" rx="27" ry="19" fill="#FFD93D"/><ellipse cx="202" cy="73" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="274" cy="75" rx="27" ry="19" fill="#FF7BA9"/><ellipse cx="266" cy="69" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="334" cy="63" rx="27" ry="19" fill="#3EC6B8"/><ellipse cx="326" cy="57" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g><g><ellipse cx="392" cy="44" rx="27" ry="19" fill="#FF9F43"/><ellipse cx="384" cy="38" rx="9" ry="5.5" fill="#FFFFFF" opacity="0.38"/></g></svg>
     <svg class="deco-star deco-star-l" viewBox="0 0 60 60" aria-hidden="true"><polygon points="30,3 36.8,20.7 55.7,21.7 40.9,33.6 45.9,51.8 30,41.5 14.1,51.8 19.1,33.6 4.3,21.7 23.2,20.7" fill="#FFC93D"/></svg>
     <svg class="deco-star deco-star-r" viewBox="0 0 60 60" aria-hidden="true"><polygon points="30,3 36.8,20.7 55.7,21.7 40.9,33.6 45.9,51.8 30,41.5 14.1,51.8 19.1,33.6 4.3,21.7 23.2,20.7" fill="#FF7BA9"/></svg>
     <div class="deco-bottom">
@@ -517,8 +641,8 @@
 <!-- 自分で設定 -->
 <section id="settingsScreen" class="screen">
   <div class="deco deco-settings" aria-hidden="true">
-    <svg class="ds ds-l" viewBox="0 0 120 44" aria-hidden="true"><ellipse cx="16" cy="20" rx="26" ry="15" fill="#FF9F43"/><ellipse cx="9" cy="15" rx="8" ry="4.5" fill="#FFFFFF" opacity="0.38"/><ellipse cx="74" cy="20" rx="22" ry="13" fill="#FF7BA9"/><ellipse cx="67" cy="15" rx="7" ry="4" fill="#FFFFFF" opacity="0.38"/></svg>
-    <svg class="ds ds-r" viewBox="0 0 120 44" aria-hidden="true"><ellipse cx="46" cy="20" rx="22" ry="13" fill="#FFD93D"/><ellipse cx="39" cy="15" rx="7" ry="4" fill="#FFFFFF" opacity="0.38"/><ellipse cx="104" cy="20" rx="26" ry="15" fill="#3EC6B8"/><ellipse cx="97" cy="15" rx="8" ry="4.5" fill="#FFFFFF" opacity="0.38"/></svg>
+    <svg class="ds ds-l" viewBox="0 0 120 44" aria-hidden="true"><ellipse cx="27" cy="20" rx="26" ry="15" fill="#FF9F43"/><ellipse cx="20" cy="15" rx="8" ry="4.5" fill="#FFFFFF" opacity="0.38"/><ellipse cx="80" cy="20" rx="22" ry="13" fill="#FF7BA9"/><ellipse cx="73" cy="15" rx="7" ry="4" fill="#FFFFFF" opacity="0.38"/></svg>
+    <svg class="ds ds-r" viewBox="0 0 120 44" aria-hidden="true"><ellipse cx="46" cy="20" rx="22" ry="13" fill="#FFD93D"/><ellipse cx="39" cy="15" rx="7" ry="4" fill="#FFFFFF" opacity="0.38"/><ellipse cx="93" cy="20" rx="26" ry="15" fill="#3EC6B8"/><ellipse cx="86" cy="15" rx="8" ry="4.5" fill="#FFFFFF" opacity="0.38"/></svg>
   </div>
   <div class="screen-inner">
   <div id="jsWarn" style="background:#5a1a1a;color:#ffd7d7;border:1px solid #ff5252;border-radius:10px;padding:12px 14px;margin:0 0 16px;font-size:14px;line-height:1.7;width:min(92vw,420px);box-sizing:border-box">
@@ -526,69 +650,75 @@
   </div>
   <h1>初級用フラッシュ暗算</h1>
   <div class="form">
-    <div class="row" id="minDigitsRow"><label>最小桁数 <span class="note">例:2→21</span></label><div class="stepper"><button type="button" class="stepbtn" data-target="minDigits" data-step="-1">−</button><input id="minDigits" type="number" inputmode="numeric" min="1" value="1"><button type="button" class="stepbtn" data-target="minDigits" data-step="1">＋</button></div></div>
-    <div class="row"><label>最大桁数 <span class="note">例:3→123</span></label><div class="stepper"><button type="button" class="stepbtn" data-target="maxDigits" data-step="-1">−</button><input id="maxDigits" type="number" inputmode="numeric" min="1" value="1"><button type="button" class="stepbtn" data-target="maxDigits" data-step="1">＋</button></div></div>
+    <div class="row num-row" id="minDigitsRow"><label>最小桁数 <span class="note">例:2→21</span></label><div class="stepper align-total"><button type="button" class="stepbtn" data-target="minDigits" data-step="-1">−</button><input id="minDigits" type="number" inputmode="numeric" min="1" value="1"><button type="button" class="stepbtn" data-target="minDigits" data-step="1">＋</button></div></div>
+    <div class="row num-row"><label>最大桁数 <span class="note">例:3→123</span></label><div class="stepper align-total"><button type="button" class="stepbtn" data-target="maxDigits" data-step="-1">−</button><input id="maxDigits" type="number" inputmode="numeric" min="1" value="1"><button type="button" class="stepbtn" data-target="maxDigits" data-step="1">＋</button></div></div>
     <!-- 桁数の出し方: ver.20261123-2 のユーザー指示で最大桁数の直下へ配置換え。選択肢の表示名「ランダム」は「混合」に変更（内部の値 random は従来どおり） -->
-    <div class="row"><label>桁数の出し方</label>
+    <div class="row top-align"><label>桁数の出し方</label>
       <div class="vchoices" style="font-size:14px">
         <label><input type="radio" name="digitMode" value="maxonly" checked style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> 最大桁数のみ</label>
         <label><input type="radio" name="digitMode" value="random" style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> 混合（最小〜最大）</label>
       </div></div>
-    <div class="row"><label>口数 <span class="note">数字の個数</span></label><div class="stepper"><button type="button" class="stepbtn" data-target="mouth" data-step="-1">−</button><input id="mouth" type="number" inputmode="numeric" min="1" value="3"><button type="button" class="stepbtn" data-target="mouth" data-step="1">＋</button></div></div>
+    <div class="row num-row"><label>口数 <span class="note">数字の個数</span></label><div class="stepper align-total"><button type="button" class="stepbtn" data-target="mouth" data-step="-1">−</button><input id="mouth" type="number" inputmode="numeric" min="1" value="3"><button type="button" class="stepbtn" data-target="mouth" data-step="1">＋</button></div></div>
     <div class="row sec-row" id="totalSecondsRow"><label>全体の秒数 <span class="note">小数可</span></label><div class="stepper sec"><button type="button" class="stepbtn lbl" data-target="totalSeconds" data-step="-1">−1</button><button type="button" class="stepbtn lbl" data-target="totalSeconds" data-step="-0.1">−0.1</button><input id="totalSeconds" type="text" inputmode="decimal" value="5.0"><button type="button" class="stepbtn lbl" data-target="totalSeconds" data-step="0.1">＋0.1</button><button type="button" class="stepbtn lbl" data-target="totalSeconds" data-step="1">＋1</button></div></div>
     <p class="note" style="margin:-2px 0 10px">全体の秒数 = カウントダウンが終わってから、最後の数字が終わるまでの時間です</p>
-    <div class="row"><label>引き算</label>
+    <div class="row top-align"><label>引き算</label>
       <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px">
         <label><input type="radio" name="subMode" value="off" style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> オフ</label>
         <label><input type="radio" name="subMode" value="on" checked style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> オン</label>
         <p class="note" style="margin:0">※初級では答えはマイナスになりません</p>
       </div></div>
-    <div class="row"><label>同じ数字の連続</label>
+    <div class="row top-align"><label>同じ数字の連続</label>
       <div class="vchoices" style="font-size:14px">
         <label><input type="radio" name="repeatMode" value="on" style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> オン（連続して出る）</label>
         <label><input type="radio" name="repeatMode" value="off" checked style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> オフ（連続させない）</label>
       </div></div>
     <p class="note" style="margin:-2px 0 10px">オフにすると、同じ数字は続けて出ません</p>
-    <div class="row"><label>加速</label>
+    <div class="row top-align"><label>加速</label>
       <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px">
         <label><input type="radio" name="accelMode" value="off" checked style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> オフ</label>
         <label><input type="radio" name="accelMode" value="on" style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> オン</label>
       </div></div>
-    <div class="row sec-row" id="accelRow"><label>加速（％） <span class="note" id="accelMinusNote">数字ごとに変わる時間の割合（マイナスで長くなる）</span></label><div class="stepper sec"><button type="button" class="stepbtn lbl" data-target="accel" data-step="-10">−10</button><button type="button" class="stepbtn lbl" data-target="accel" data-step="-1">−1</button><button type="button" class="stepbtn lbl" data-target="accel" data-step="-0.1">−0.1</button><input id="accel" type="text" inputmode="decimal" value="10"><button type="button" class="signbtn lbl" id="accelSign" title="符号を切り替え">+/−</button><button type="button" class="stepbtn lbl" data-target="accel" data-step="0.1">＋0.1</button><button type="button" class="stepbtn lbl" data-target="accel" data-step="1">＋1</button><button type="button" class="stepbtn lbl" data-target="accel" data-step="10">＋10</button></div></div>
-    <div class="row" id="accelChaosRow" style="display:none"><label>カオス <span class="note">加速オンの時</span></label>
+    <!-- 加速（％）: 全ボタンを1行に並べる（ver.20261128-5、
+         多機能版 Personal Web ver.20261123-17 の横展開。±10 を
+         下の段へ回した ver.20261128-2 の2段構成から戻した）。
+         符号ボタンは入力欄の直前に置く。注意書きは見出しの中
+         ではなく行の下に置く -->
+    <div class="row" id="accelRow"><label>加速（％）</label><div class="stepper sec accel-step"><button type="button" class="stepbtn lbl" data-target="accel" data-step="-10">−10</button><button type="button" class="stepbtn lbl" data-target="accel" data-step="-1">−1</button><button type="button" class="stepbtn lbl" data-target="accel" data-step="-0.1">−0.1</button><button type="button" class="signbtn lbl" id="accelSign" title="符号を切り替え">+/−</button><input id="accel" type="text" inputmode="decimal" value="10"><button type="button" class="stepbtn lbl" data-target="accel" data-step="0.1">＋0.1</button><button type="button" class="stepbtn lbl" data-target="accel" data-step="1">＋1</button><button type="button" class="stepbtn lbl" data-target="accel" data-step="10">＋10</button></div></div>
+    <p class="note" id="accelMinusNote" style="margin:-2px 0 10px">数字ごとに変わる時間の割合（マイナスで長くなる）</p>
+    <div class="row top-align" id="accelChaosRow" style="display:none"><label>カオス <span class="note">加速オンの時</span></label>
       <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px">
         <label><input type="radio" name="accelChaos" value="off" checked style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> オフ</label>
         <label><input type="radio" name="accelChaos" value="on" style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> オン</label>
       </div></div>
-    <div class="row"><label>並列計算</label>
+    <div class="row top-align"><label>並列計算</label>
       <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px">
         <label><input type="radio" name="seriesMode" value="off" checked style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> オフ</label>
         <label><input type="radio" name="seriesMode" value="on" style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> オン</label>
       </div></div>
-    <div class="row" id="seriesCountRow"><label>並列計算数 <span class="note">組の数 2〜12</span></label><div class="stepper"><button type="button" class="stepbtn" data-target="seriesCount" data-step="-1">−</button><input id="seriesCount" type="number" inputmode="numeric" min="2" max="12" value="1"><button type="button" class="stepbtn" data-target="seriesCount" data-step="1">＋</button></div></div>
-    <div class="row" id="presentRow"><label>出し方 <span class="note">2組以上の時</span></label>
+    <div class="row num-row" id="seriesCountRow"><label>並列計算数 <span class="note">組の数 2〜12</span></label><div class="stepper align-total"><button type="button" class="stepbtn" data-target="seriesCount" data-step="-1">−</button><input id="seriesCount" type="number" inputmode="numeric" min="2" max="12" value="1"><button type="button" class="stepbtn" data-target="seriesCount" data-step="1">＋</button></div></div>
+    <div class="row top-align" id="presentRow"><label>出し方 <span class="note">2組以上の時</span></label>
       <div class="vchoices" style="font-size:14px">
         <label><input type="radio" name="presentMode" value="simul" checked style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> 同時に全部出す</label>
         <label><input type="radio" name="presentMode" value="alt" style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> 左右と交互に出す</label>
         <label><input type="radio" name="presentMode" value="seq" style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> 順番に1組ずつ出す</label>
       </div></div>
-    <div class="row" id="layoutRow"><label>配置 <span class="note">2組以上の時（横並びは10組まで）</span></label>
+    <div class="row top-align" id="layoutRow"><label>配置 <span class="note">2組以上の時（横並びは10組まで）</span></label>
       <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px">
         <label><input type="radio" name="layoutMode" value="row" checked style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> 横並び</label>
         <label><input type="radio" name="layoutMode" value="col" style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> 縦並び</label>
         <label><input type="radio" name="layoutMode" value="shape" style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> <span id="layoutShapeLabel">三角</span></label>
       </div></div>
-    <div class="row"><label>一珠か五珠のみ</label>
+    <div class="row top-align"><label>一珠か五珠のみ</label>
       <div class="vchoices" style="font-size:14px">
         <label><input type="radio" name="singleMode" value="on" style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> オン（一珠か五珠、片方だけ動かす）</label>
         <label><input type="radio" name="singleMode" value="off" checked style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> オフ（排開のみ・6〜9も出る）</label>
       </div></div>
-    <div class="row"><label>そろばんのたま</label>
+    <div class="row top-align"><label>そろばんのたま</label>
       <div class="vchoices" style="font-size:14px">
         <label><input type="radio" name="beadsMode" value="on" style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> オン（1口目だけ珠で出す）</label>
         <label><input type="radio" name="beadsMode" value="off" checked style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> オフ</label>
       </div></div>
-    <div class="row"><label>そろばんの表示方法</label>
+    <div class="row top-align"><label>そろばんの表示方法</label>
       <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px">
         <label><input type="radio" name="beadStyle" value="simple" checked style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> シンプル</label>
         <label><input type="radio" name="beadStyle" value="real" style="width:20px;height:20px;accent-color:#000000;vertical-align:middle"> リアル</label>
@@ -601,7 +731,8 @@
     <div class="btnrow-settings">
       <button id="settingsBackBtn">戻る</button>
       <button class="primary" id="startBtn">次へ</button>
-      <button id="fsBtn">全画面</button>
+      <!-- 全画面ボタンは左上の固定ボタンに統一（ver.20261128-1）。
+           この行は「戻る」「次へ」が幅いっぱいに広がる -->
     </div>
     <p class="small">iPhone: 共有ボタン →「ホーム画面に追加」でアプリのように使えます<br>音が出ない場合は、音量が上がっているか確認してください</p>
   </div>
@@ -652,7 +783,10 @@
   <div style="font-size:28px;font-weight:bold" id="judgeText">正解！</div>
   <div class="judge-detail" id="judgeDetail"></div>
   <div class="judge-detail" id="judgeAnswer" style="display:none"></div>
-  <div style="text-align:center;margin-top:10px"><button type="button" id="showAnswerBtn">答えを見る</button> <button type="button" id="reenterBtn" style="display:none">もう一度入力する</button></div>
+  <div style="margin-top:10px">
+    <button type="button" id="reenterBtn" class="judge-act-btn" style="display:none">もう一度入力する</button>
+    <button type="button" id="showAnswerBtn" class="judge-act-btn">答えを見る</button>
+  </div>
   <div class="speed-row" id="speedRow">
     <button type="button" data-speed="1">遅く</button><button type="button" data-speed="0.5">少し遅く</button><button type="button" data-speed="0">そのまま</button><button type="button" data-speed="-0.5">少し早く</button><button type="button" data-speed="-1">早く</button><button type="button" data-speed="omakase">おまかせ</button>
   </div>
@@ -689,7 +823,7 @@
 
 <!-- 確認ポップアップ（多機能版Webと同じ: 答えを見る/止めるの確認用） -->
 <div id="confirmModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:300;align-items:center;justify-content:center;padding:20px">
-  <div style="background:#1c1c1c;border-radius:14px;padding:26px 24px;max-width:520px;width:100%;text-align:center">
+  <div id="confirmModalBox" style="background:#1c1c1c;border-radius:14px;padding:26px 24px;max-width:520px;width:100%;text-align:center">
     <div id="confirmModalText" style="color:#fff;font-size:16px;line-height:1.7;margin-bottom:20px"></div>
     <div style="display:flex;gap:12px;justify-content:center">
       <button id="confirmYesBtn" class="primary" style="padding:12px 34px">はい</button>
@@ -702,7 +836,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const screens = ["startScreen","gradeListScreen","confirmScreen","settingsScreen","countScreen","flashScreen","answerScreen","judgeScreen","resultScreen"];
-function show(id){ if(id !== "answerScreen") closeDirectInput(); screens.forEach(s => $(s).classList.toggle("active", s === id)); window.scrollTo(0,0); ensureRadioSelections(); }
+function show(id){ if(id !== "answerScreen") closeDirectInput(); screens.forEach(s => $(s).classList.toggle("active", s === id)); window.scrollTo(0,0); ensureRadioSelections(); applyScript($(id)); /* 全画面ボタンの見た目を画面のテーマに合わせる（クリームの計算前画面だけ .fs-themed） */ var fsTh = (id === "startScreen" || id === "gradeListScreen" || id === "confirmScreen" || id === "settingsScreen"); $("fsEnterBtn").classList.toggle("fs-themed", fsTh); $("fsExitBtn").classList.toggle("fs-themed", fsTh); }
 function checkedVal(name, fallback){
   const el = document.querySelector(`input[name="${name}"]:checked`);
   return el ? el.value : fallback;
@@ -742,7 +876,7 @@ var store = (function(){
     set: function(k, v){ mem[k]=v; if (ok) { try { localStorage.setItem("shokyu_"+k, JSON.stringify(v)); } catch(e){} } }
   };
 })();
-var DEFAULTS_VER = "20261124-1";
+var DEFAULTS_VER = "20261128-6";
 function _verNum(v){ /* 日付部×1000＋連番部で比べる（ver.20261120-1 で方式を変更: 数字の単純連結だと 20261117-26 > 20261120-1 と日付またぎで逆転し、旧プロファイルの移行が走らなくなるため。PC版 _ver_num と同一方式） */
   var m = String(v == null ? "" : v).split("-");
   var d = parseInt((m[0] || "").replace(/[^0-9]/g, ""), 10);
@@ -790,7 +924,14 @@ function _verNum(v){ /* 日付部×1000＋連番部で比べる（ver.20261120-1
    - 20261123-4: 新しい移行はなし（マーカーだけを進める）
    - 20261123-5: 新しい移行はなし（マーカーだけを進める）
    - 20261123-6: 新しい移行はなし（マーカーだけを進める）
-   - 20261124-1: 新しい移行はなし（マーカーだけを進める） */
+   - 20261124-1: 新しい移行はなし（マーカーだけを進める）
+   - 20261125-1: 新しい移行はなし（マーカーだけを進める。表示の漢字／ひらがな切替 scriptMode は新規キーで、未保存なら既定の漢字）
+   - 20261126-1: 新しい移行はなし（マーカーだけを進める）
+   - 20261126-2: 新しい移行はなし（マーカーだけを進める）
+   - 20261127-1: 新しい移行はなし（マーカーだけを進める）
+   - 20261127-2: 新しい移行はなし（マーカーだけを進める）
+   - 20261127-3: 新しい移行はなし（マーカーだけを進める）
+   - 20261128-1: 新しい移行はなし（マーカーだけを進める） */
 function migrateDefaults(){
   var cur = _verNum(store.get("defaultsVer", null));
   if(cur >= _verNum(DEFAULTS_VER)) return;
@@ -840,6 +981,7 @@ function saveSettings(){
   store.set("singleMode", checkedVal("singleMode","off"));
   store.set("beadsMode", checkedVal("beadsMode","off"));
   store.set("beadStyle", checkedVal("beadStyle","simple"));
+  store.set("scriptMode", checkedVal("scriptMode","kanji"));
   store.set("fontChoice", checkedVal("fontChoice","soroban"));
   store.set("numSize", checkedVal("numSize","medium"));
   store.set("seriesMode", checkedVal("seriesMode","off"));
@@ -853,7 +995,7 @@ function saveSettings(){
 var RADIO_DEFAULTS = { accelMode: "off", accelChaos: "off", digitMode: "maxonly", subMode: "on",
   repeatMode: "off", singleMode: "off", beadsMode: "off",
   seriesMode: "off", presentMode: "simul", layoutMode: "row",
-  beadStyle: "simple", fontChoice: "soroban", numSize: "medium" };
+  beadStyle: "simple", fontChoice: "soroban", numSize: "medium", scriptMode: "kanji" };
 /* ラジオ適用は必ずグループの選択肢と照合してから行う。保存値が選択肢に無い
    値（旧版・別形式で書かれた値など）の場合、素朴に setRadio すると一致する
    ラジオが無くグループ全体が未選択になってしまうため、その場合は仕様
@@ -909,6 +1051,227 @@ function loadSettings(){
   });
   setRadio("layoutMode", layoutPref);
   $("confirmQuestions").value = s("confirmQuestions", "1");
+}
+
+
+/* ================= 表示の漢字／ひらがな切替（ver.20261125-1） =================
+   画面の文字列は従来どおり漢字で組み立て、ひらがな選択中だけ変換して
+   表示する。HIRA_PAIRS は PC版と同一内容（長い順。テストで一致を固定）。
+   変換後の文字列には漢字が残らないため、変換を重ねても結果は変わらない。 */
+var HIRA_PAIRS = [
+  ["数字ごとに変わる時間の割合（マイナスで長くなる）", "すうじごとにかわるじかんのわりあい（マイナスでながくなる）"],
+  ["カウントダウン後〜最後の数字が終わるまで", "カウントダウンご〜さいごのすうじがおわるまで"],
+  ["混合（最小桁数〜最大桁数）", "こんごう（さいしょうけたすう〜さいだいけたすう）"],
+  ["初級用フラッシュ暗算", "しょきゅうようフラッシュあんざん"],
+  ["そろばんの表示方法", "そろばんのひょうじほうほう"],
+  ["混合（最小〜最大）", "こんごう（さいしょう〜さいだい）"],
+  ["左右と交互に出す", "さゆうとこうごにだす"],
+  ["一珠か五珠のみ", "いちだまかごだまのみ"],
+  ["同時に全部出す", "どうじにぜんぶだす"],
+  ["符号を切り替え", "ふごうをきりかえ"],
+  ["初級フラッシュ", "しょきゅうフラッシュ"],
+  ["上がっている", "あがっている"],
+  ["桁数の出し方", "けたすうのだしかた"],
+  ["最大桁数のみ", "さいだいけたすうのみ"],
+  ["全画面を終了", "ぜんがめんをしゅうりょう"],
+  ["並列計算数", "へいれつけいさんすう"],
+  ["全体の秒数", "ぜんたいのびょうすう"],
+  ["連続出題数", "れんぞくしゅつだいすう"],
+  ["一珠か五珠", "いちだまかごだま"],
+  ["組み合わせ", "くみあわせ"],
+  ["反するため", "そむくため"],
+  ["使えません", "つかえません"],
+  ["並列計算", "へいれつけいさん"],
+  ["最小桁数", "さいしょうけたすう"],
+  ["最大桁数", "さいだいけたすう"],
+  ["少し早く", "すこしはやく"],
+  ["少し遅く", "すこしおそく"],
+  ["入ります", "はいります"],
+  ["作れない", "つくれない"],
+  ["使えます", "つかえます"],
+  ["出ている", "でている"],
+  ["出ません", "でません"],
+  ["選んで", "えらんで"],
+  ["引き算", "ひきざん"],
+  ["置ける", "おける"],
+  ["取れる", "とれる"],
+  ["未入力", "みにゅうりょく"],
+  ["正答率", "せいとうりつ"],
+  ["不正解", "ふせいかい"],
+  ["全画面", "ぜんがめん"],
+  ["新しい", "あたらしい"],
+  ["止める", "とめる"],
+  ["大きい", "おおきい"],
+  ["大きさ", "おおきさ"],
+  ["出し方", "だしかた"],
+  ["出ない", "でない"],
+  ["出ます", "でます"],
+  ["続けて", "つづけて"],
+  ["横並び", "よこならび"],
+  ["縦並び", "たてならび"],
+  ["多角形", "たかくけい"],
+  ["変える", "かえる"],
+  ["動かす", "うごかす"],
+  ["小数可", "しょうすうか"],
+  ["開き方", "ひらきかた"],
+  ["開いて", "ひらいて"],
+  ["動かず", "うごかず"],
+  ["閉じて", "とじて"],
+  ["変わる", "かわる"],
+  ["真ん中", "まんなか"],
+  ["初級", "しょきゅう"],
+  ["漢字", "かんじ"],
+  ["文字", "もじ"],
+  ["設定", "せってい"],
+  ["調整", "ちょうせい"],
+  ["自分", "じぶん"],
+  ["選択", "せんたく"],
+  ["選ぶ", "えらぶ"],
+  ["桁数", "けたすう"],
+  ["口数", "くちかず"],
+  ["最大", "さいだい"],
+  ["最小", "さいしょう"],
+  ["混合", "こんごう"],
+  ["全体", "ぜんたい"],
+  ["数字", "すうじ"],
+  ["個数", "こすう"],
+  ["数値", "すうち"],
+  ["出題", "しゅつだい"],
+  ["連続", "れんぞく"],
+  ["加速", "かそく"],
+  ["排開", "はいかい"],
+  ["直接", "ちょくせつ"],
+  ["一度", "いちど"],
+  ["入力", "にゅうりょく"],
+  ["答え", "こたえ"],
+  ["見る", "みる"],
+  ["正解", "せいかい"],
+  ["判定", "はんてい"],
+  ["時間", "じかん"],
+  ["途中", "とちゅう"],
+  ["終了", "しゅうりょう"],
+  ["画面", "がめん"],
+  ["問題", "もんだい"],
+  ["同じ", "おなじ"],
+  ["最初", "さいしょ"],
+  ["最後", "さいご"],
+  ["戻る", "もどる"],
+  ["次へ", "つぎへ"],
+  ["決定", "けってい"],
+  ["完了", "かんりょう"],
+  ["早く", "はやく"],
+  ["遅く", "おそく"],
+  ["出来", "でき"],
+  ["必ず", "かならず"],
+  ["以上", "いじょう"],
+  ["以下", "いか"],
+  ["必要", "ひつよう"],
+  ["出る", "でる"],
+  ["出す", "だす"],
+  ["終わ", "おわ"],
+  ["三角", "さんかく"],
+  ["四角", "しかく"],
+  ["配置", "はいち"],
+  ["同時", "どうじ"],
+  ["全部", "ぜんぶ"],
+  ["左右", "さゆう"],
+  ["交互", "こうご"],
+  ["順番", "じゅんばん"],
+  ["逆順", "ぎゃくじゅん"],
+  ["片方", "かたほう"],
+  ["方法", "ほうほう"],
+  ["表示", "ひょうじ"],
+  ["太字", "ふとじ"],
+  ["小数", "しょうすう"],
+  ["共有", "きょうゆう"],
+  ["追加", "ついか"],
+  ["起動", "きどう"],
+  ["無し", "なし"],
+  ["場合", "ばあい"],
+  ["音量", "おんりょう"],
+  ["確認", "かくにん"],
+  ["割合", "わりあい"],
+  ["右上", "みぎうえ"],
+  ["右下", "みぎした"],
+  ["左上", "ひだりうえ"],
+  ["左下", "ひだりした"],
+  ["極小", "ごくしょう"],
+  ["特大", "とくだい"],
+  ["級", "きゅう"],
+  ["珠", "たま"],
+  ["見", "み"],
+  ["例", "れい"],
+  ["欄", "らん"],
+  ["音", "おと"],
+  ["上", "うえ"],
+  ["下", "した"],
+  ["左", "ひだり"],
+  ["右", "みぎ"],
+  ["大", "だい"],
+  ["小", "しょう"],
+  ["中", "ちゅう"],
+  ["桁", "けた"],
+  ["秒", "びょう"],
+  ["分", "ふん"],
+  ["組", "くみ"],
+  ["問", "もん"],
+  ["第", "だい"],
+  ["番", "ばん"],
+  ["回", "かい"],
+  ["口", "くち"],
+  ["目", "め"],
+  ["時", "とき"],
+  ["間", "あいだ"],
+  ["後", "ご"],
+  ["数", "かず"]
+];
+function hiraConvert(s){
+  if(typeof s !== "string") return s;
+  for(var i = 0; i < HIRA_PAIRS.length; i++){
+    if(s.indexOf(HIRA_PAIRS[i][0]) >= 0) s = s.split(HIRA_PAIRS[i][0]).join(HIRA_PAIRS[i][1]);
+  }
+  return s;
+}
+function scriptModeNow(){ return checkedVal("scriptMode", "kanji"); }
+function T(s){ return scriptModeNow() === "hiragana" ? hiraConvert(s) : s; }
+var _hiraOrigText = new WeakMap();
+var _hiraOrigTitle = null;
+/* root 以下の表示テキストを現在の表記に合わせる。漢字の原文は初回に
+   控えておき、漢字に戻すときは原文へ戻す（動的に差し替わる要素は
+   差し替え側でも T() を通すため、ここでは原文のあるものだけ戻す）。 */
+function snapshotHiraOriginals(rootEl){
+  var walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT);
+  while(walker.nextNode()) _hiraOrigText.set(walker.currentNode, walker.currentNode.nodeValue);
+  rootEl.querySelectorAll("[title]").forEach(function(el){
+    if(el.dataset.hiraOrigTitle === undefined) el.dataset.hiraOrigTitle = el.getAttribute("title");
+  });
+  if(_hiraOrigTitle === null) _hiraOrigTitle = document.title;
+}
+function applyScript(rootEl){
+  var hira = scriptModeNow() === "hiragana";
+  /* 表記モードを CSS からも参照できるようにする（判定・リザルトの
+     ボタン段組みをひらがな用に切り替えるため。ver.20261126-2） */
+  document.documentElement.dataset.script = hira ? "hiragana" : "kanji";
+  if(_hiraOrigTitle === null) _hiraOrigTitle = document.title;
+  document.title = hira ? hiraConvert(_hiraOrigTitle) : _hiraOrigTitle;
+  if(!rootEl) return;
+  var walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT);
+  var nodes = [];
+  while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(function(n){
+    var orig = _hiraOrigText.get(n);
+    if(hira){
+      n.nodeValue = (orig !== undefined) ? hiraConvert(orig) : hiraConvert(n.nodeValue);
+    } else if(orig !== undefined){
+      n.nodeValue = orig;
+    } else {
+      _hiraOrigText.set(n, n.nodeValue);
+    }
+  });
+  rootEl.querySelectorAll("[title]").forEach(function(el){
+    if(el.dataset.hiraOrigTitle === undefined) el.dataset.hiraOrigTitle = el.getAttribute("title");
+    el.setAttribute("title", hira ? hiraConvert(el.dataset.hiraOrigTitle) : el.dataset.hiraOrigTitle);
+  });
 }
 
 /* ================= generator (mirror of gen.py) ================= */
@@ -1044,6 +1407,66 @@ function widthsDeviation(a,b){
   for(k in keys) s+=Math.abs((a[k]||0)-(b[k]||0));
   return Math.floor(s/2);
 }
+function pickFromPool(pool, cols, digits, large, sampled, allowSub, allowSame, prev){
+  /* gen.py の _pick_from_pool と同じ。分布は従来の「プール全体を
+     シャッフルして先頭から走査」と同一で、必要な分だけ遅延的に
+     シャッフルする（大きいプールを毎ステップ全シャッフルしていた
+     のが生成の主コストだった。ver.20261127-3 の総点検で高速化）。
+     加算のみの並び替え（消費珠数の少ない順／一珠の手を先頭／小さい
+     手を先頭に8割）も、ブロック内が一様ランダムなブロック列として
+     再現する。直前と同じ数字しか選べない場合は null を返す */
+  function deck(items){
+    var a = items.slice(), i = 0;
+    return function(){
+      if(i >= a.length) return null;
+      if(i < a.length - 1){
+        var j = i + Math.floor(Math.random() * (a.length - i));
+        var t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a[i++];
+    };
+  }
+  function fixed(items){
+    var i = 0;
+    return function(){ return i < items.length ? items[i++] : null; };
+  }
+  var blocks = [];
+  if(!allowSub){
+    if(large){
+      var groups = {}, order = [];
+      pool.forEach(function(c){
+        var sc = colsOf(c, digits), s = 0;
+        for(var i2 = 0; i2 < digits; i2++) s += beadCount(cols[i2] + sc[i2]) - beadCount(cols[i2]);
+        if(!groups[s]){ groups[s] = []; order.push(s); }
+        groups[s].push(c);
+      });
+      order.sort(function(a, b){ return a - b; });
+      blocks = order.map(function(k){ return deck(groups[k]); });
+    } else if(sampled){
+      var ob = pool.filter(function(c){ return oneBead[Math.abs(c)]; });
+      if(ob.length){
+        var obSet = {}; ob.forEach(function(c){ obSet[c] = 1; });
+        blocks = [deck(ob), deck(pool.filter(function(c){ return !obSet[c]; }))];
+      } else blocks = [deck(pool)];
+    } else {
+      var small = pool.slice().sort(function(a, b){
+        var ma = colsOf(Math.abs(a), digits).filter(function(d){ return d > 0; }).length;
+        var mb = colsOf(Math.abs(b), digits).filter(function(d){ return d > 0; }).length;
+        return (ma - mb) || (Math.abs(a) - Math.abs(b)); }).slice(0, 4);
+      if(Math.random() < 0.8){
+        blocks = [fixed(small), deck(pool.filter(function(c){ return small.indexOf(c) < 0; }))];
+      } else blocks = [deck(pool)];
+    }
+  } else blocks = [deck(pool)];
+  for(var bi = 0; bi < blocks.length; bi++){
+    var nxt = blocks[bi], cand;
+    while((cand = nxt()) !== null){
+      if(!allowSame && prev !== null && cand === prev) continue;
+      return cand;
+    }
+  }
+  return null;
+}
 function generate(digits,count,mode,allowSub,subMin,subMax,allowSame,maxAttempts,minDigits){
   var steps=count-1;
   if(subMax!==null&&subMax!==undefined) subMax=Math.min(subMax,steps);
@@ -1093,36 +1516,8 @@ function generate(digits,count,mode,allowSub,subMin,subMax,allowSame,maxAttempts
       var need=subMin-subs, remAfter=steps-st-1;
       if(need>0&&need>=remAfter+1) pool=subsOpts;
       if(!pool.length) return null;
-      var choices=shuffle(pool.slice());
-      if(!allowSub){
-        if(large){
-          /* gen.py と同じ: 消費珠数の少ない順（安定ソート） */
-          var cons={};
-          choices.forEach(function(c){
-            var sc=colsOf(c,digits), ssum=0;
-            for(var i2=0;i2<digits;i2++) ssum+=beadCount(cols[i2]+sc[i2])-beadCount(cols[i2]);
-            cons[c]=ssum;
-          });
-          choices.sort(function(a,b){ return cons[a]-cons[b]; });
-        } else if(sampled){
-          /* サンプリング時は一珠だけ動くステップを先頭に（gen.py と同じ） */
-          var ob=pool.filter(function(c){ return oneBead[Math.abs(c)]; });
-          if(ob.length){
-            shuffle(ob);
-            var obSet={}; ob.forEach(function(c){ obSet[c]=1; });
-            choices=ob.concat(choices.filter(function(c){ return !obSet[c]; }));
-          }
-        } else {
-          var small=pool.slice().sort(function(a,b){
-            var ma=colsOf(Math.abs(a),digits).filter(function(d){return d>0;}).length;
-            var mb=colsOf(Math.abs(b),digits).filter(function(d){return d>0;}).length;
-            return (ma-mb)||(Math.abs(a)-Math.abs(b)); }).slice(0,4);
-          if(Math.random()<0.8) choices=small.concat(choices.filter(function(c){return small.indexOf(c)<0;}));
-        }
-      }
-      var picked=null;
-      for(var ci=0;ci<choices.length;ci++){ if(!allowSame&&ops.length&&choices[ci]===ops[ops.length-1]) continue; picked=choices[ci]; break; }
-      if(picked===null) picked=choices[0];
+      var picked=pickFromPool(pool, cols, digits, large, sampled, allowSub, allowSame, ops[ops.length-1]);
+      if(picked===null) return null; /* 選べる手が直前と同じ数字しかない場合は試行を失敗させる（gen.py と同じ。「同じ数字の連続オフ」の約束を破る問題を作らない。ver.20261127-3 の総点検で発見） */
       if(picked<0) subs++;
       ops.push(picked);
       cols=colsOf(valOf(cols)+picked,digits);
@@ -1531,8 +1926,9 @@ $("maxDigits").addEventListener("change", clampDigitRangeFromMax);
 
 /* 加速がオフの間は加速（％）とカオスの行を隠す（値はそのまま残る。
    カオスの間は大きさだけを入れるので、符号ボタンと「マイナスで
-   長くなる」の説明を消し、入力中のマイナスを取り除く
-   （多機能版Webと同じ） */
+   長くなる」の説明を消し、入力中のマイナスを取り除く。符号ボタンは
+   場所を残して隠す（visibility。多機能版Webと同じ。ver.20261128-5
+   で display から揃えた: 1行構成では消すと後ろのボタンがずれる） */
 function refreshAccelState(){
   const on = checkedVal("accelMode", "off") === "on";
   $("accel").disabled = !on;
@@ -1541,8 +1937,10 @@ function refreshAccelState(){
   $("accelRow").style.display = on ? "" : "none";
   $("accelChaosRow").style.display = on ? "" : "none";
   const chaos = on && checkedVal("accelChaos", "off") === "on";
-  $("accelSign").style.display = chaos ? "none" : "";
-  $("accelMinusNote").style.display = chaos ? "none" : "";
+  $("accelSign").style.visibility = chaos ? "hidden" : "";
+  /* 注意書きは行の下の独立した要素になったので（ver.20261128-2）、
+     加速オフの間も隠す。カオスの間は従来どおり消す */
+  $("accelMinusNote").style.display = (on && !chaos) ? "" : "none";
   if(chaos){
     const el = $("accel");
     if(el.value.includes("-")) el.value = el.value.replace(/-/g, "");
@@ -1597,7 +1995,7 @@ function refreshSeriesState(){
   colR.disabled = n < 2;
   shapeR.disabled = n < 3;
   $("layoutRow").style.display = n < 2 ? "none" : "";
-  $("layoutShapeLabel").textContent = n === 4 ? "四角" : (n >= 5 ? "多角形" : "三角");
+  $("layoutShapeLabel").textContent = T(n === 4 ? "四角" : (n >= 5 ? "多角形" : "三角"));
 }
 $("seriesCount").addEventListener("input", refreshSeriesState);
 $("seriesCount").addEventListener("change", refreshSeriesState);
@@ -1709,12 +2107,12 @@ function refreshFeasibility(){
      知らせて進まない（20261117-5、ユーザー指示） */
   btn.disabled = false;
   if(ok){ warn.style.display = "none"; warn.textContent = ""; }
-  else { warn.style.display = ""; warn.textContent = infeasibleMessage(c); }
+  else { warn.style.display = ""; warn.textContent = T(infeasibleMessage(c)); }
   return ok;
 }
 function startError(msg){
   const e = $("startError");
-  e.textContent = msg; e.style.display = "";
+  e.textContent = T(msg); e.style.display = "";
   e.scrollIntoView({ block: "center", behavior: "smooth" });
   return null;
 }
@@ -1727,8 +2125,9 @@ function readConfig(){
   if(c.maxD > MAX_DIGITS || (c.vary && c.minD > MAX_DIGITS)) return startError("桁数は" + MAX_DIGITS + "桁までです。");
   if(c.vary && c.minD > c.maxD) return startError("最小桁数は最大桁数以下にしてください。");
   if(c.mouth < 1) return startError("口数は1以上にしてください。");
-  if(isNaN(c.totalSeconds) || c.totalSeconds <= 0)
+  if(isNaN(c.totalSeconds) || c.totalSeconds <= 0 || !isFinite(c.totalSeconds))
     return startError("全体の秒数には0より大きい数値を入力してください。");
+  if(!isFinite(c.mouth)) return startError("口数は1以上にしてください。");
   if(c.accelOn && isNaN(c.accel))
     return startError("加速には数値を入力してください。");
   /* 並列計算数の読み取り検証（多機能版Webと同じ文言） */
@@ -1784,6 +2183,11 @@ document.querySelectorAll("#settingsScreen input, #settingsScreen select").forEa
 });
 document.querySelectorAll('input[name="fontChoice"]').forEach(r => r.addEventListener("change", () => { applyFontChoice(); saveSettings(); }));
 document.querySelectorAll('input[name="beadStyle"], input[name="numSize"]').forEach(r => r.addEventListener("change", saveSettings));
+document.querySelectorAll('input[name="scriptMode"]').forEach(r => r.addEventListener("change", function(){
+  saveSettings();
+  applyScript(document.body);
+  try { refreshFeasibility(); refreshSeriesState(); } catch(e) {}
+}));
 
 /* ================= 級一覧・確認画面 ================= */
 var confirmCtx = null;
@@ -1924,7 +2328,7 @@ function startFromConfirm(){
     }
   } catch(e) {
     var wEl = $("confirmWarn");
-    wEl.textContent = "この設定では出来ません：排開だけでは作れない組み合わせです。";
+    wEl.textContent = T("この設定では出来ません：排開だけでは作れない組み合わせです。");
     wEl.style.display = "";
   }
 }
@@ -2022,6 +2426,11 @@ function startSession(cfg, problems, widths, seriesProblems, seriesWidths, serie
    一瞬で消え、音も途中で切れてしまう） */
 var BLANK_BETWEEN_NUMBERS_S = 0.3;
 var MIN_CYCLE_S = 0.15;
+/* 周期の絶対上限（秒、gen.py の MAX_CYCLE_S と同じ）。マイナス加速×
+   大きい口数では周期が Infinity になり、絶対時刻方式の再生がその
+   数字で止まり続けていた（ver.20261127-3 の総点検で発見）。現実の
+   周期はこの上限に届かない */
+var MAX_CYCLE_S = 1e12;
 function computeCycles(totalSeconds, count, accel, draws){
   var n = Math.max(1, count), base = totalSeconds / n, out = [];
   /* カオス: この問題の抽選があれば、1つ進むごとに抽選された%で
@@ -2031,6 +2440,7 @@ function computeCycles(totalSeconds, count, accel, draws){
     var cy = base;
     for(var k2 = 0; k2 < n; k2++){
       if(k2 > 0) cy *= (1 - draws[k2 - 1] / 100);
+      if(cy > MAX_CYCLE_S) cy = MAX_CYCLE_S;
       var blank2 = Math.min(BLANK_BETWEEN_NUMBERS_S, cy * 0.25);
       out.push({ show: cy - blank2, blank: blank2 });
     }
@@ -2044,6 +2454,7 @@ function computeCycles(totalSeconds, count, accel, draws){
     } else {
       cycle = Math.max(MIN_CYCLE_S, base);
     }
+    if(cycle > MAX_CYCLE_S) cycle = MAX_CYCLE_S;
     var blank = Math.min(BLANK_BETWEEN_NUMBERS_S, cycle * 0.25);
     out.push({ show: cycle - blank, blank: blank });
   }
@@ -2168,14 +2579,18 @@ document.querySelectorAll("#speedRow button").forEach(function(b){
     else pickSpeed(parseFloat(b.dataset.speed));
   });
 });
-/* 確認ポップアップ（答えを見る/止める用、多機能版Webと同じ仕組み） */
+/* 確認ポップアップ（答えを見る/止める用、多機能版Webと同じ仕組み）。
+   どちらの確認も big=true で大きい表示にする
+   （多機能版Webの big-confirm と同じ。答えは ver.20261126-2、
+   止めるは ver.20261128-6 で追加） */
 var _confirmCb = null;
-function showConfirm(message, onYes){
-  $("confirmModalText").textContent = message;
+function showConfirm(message, onYes, big){
+  $("confirmModalText").textContent = T(message);
   _confirmCb = onYes || null;
+  $("confirmModal").classList.toggle("big-confirm", !!big);
   $("confirmModal").style.display = "flex";
 }
-function hideConfirm(){ $("confirmModal").style.display = "none"; _confirmCb = null; }
+function hideConfirm(){ $("confirmModal").style.display = "none"; $("confirmModal").classList.remove("big-confirm"); _confirmCb = null; }
 $("confirmYesBtn").addEventListener("click", function(){
   var cb = _confirmCb; hideConfirm(); if(cb) cb();
 });
@@ -2225,7 +2640,7 @@ function startQuestion(){
   sess.playCfg = effectiveCfg(sess.cfg);
   sess.playCfg.totalSeconds = baseTotal(sess.playCfg);
   lastPlayTotal = sess.playCfg.totalSeconds;
-  $("countInfo").textContent = countInfoText(sess.playCfg);
+  $("countInfo").textContent = T(countInfoText(sess.playCfg));
   show("countScreen");
   /* 多機能版 Web と同じ: 絶対時刻の1秒境界にタイマーを合わせる方式。
      以前は30ms間隔の setInterval で経過時間をポーリングしていたため、
@@ -2625,7 +3040,7 @@ function buildAnswer(){
       var box = document.createElement("div");
       box.className = "ans-box" + (s === firstOpen ? " active" : "") + (locked ? " locked" : "");
       var lab = document.createElement("div");
-      lab.className = "ans-label"; lab.textContent = p[4];
+      lab.className = "ans-label"; lab.textContent = T(p[4]);
       if(locked){
         var mk = document.createElement("span");
         mk.className = "lock-mark"; mk.textContent = "○";
@@ -2817,7 +3232,7 @@ function submitAnswerMulti(){
     showConfirm("答えを見ますか？", function(){
       ja.style.display = ""; fitJudgeLine(ja); sab.disabled = true;
       $("reenterBtn").disabled = true;
-    });
+    }, true);
   };
   $("judgeWarn").textContent = "";
   judgeAllCorrect = ok;
@@ -2870,7 +3285,7 @@ function submitAnswer(){
          使えなくする（ver.20261117-19、多機能版と同じ）。「いいえ」
          のときはコールバック自体が呼ばれないので何も変わらない */
       $("reenterBtn").disabled = true;
-    });
+    }, true);
   };
   $("judgeWarn").textContent = "";
   /* 速度ボタン: おまかせ継続中は今回の結果でさらに増減させる。
@@ -3170,7 +3585,7 @@ function doNewProblems(warnId){
       }
       startSession(cfg, sp.map(function(q){ return q[0]; }), swd.map(function(q){ return q[0]; }), sp, swd, makeSeriesDraws(cfg, n));
     } catch(e) {
-      $(warnId).textContent = "この設定では出来ません：排開だけでは作れない組み合わせです。";
+      $(warnId).textContent = T("この設定では出来ません：排開だけでは作れない組み合わせです。");
     }
     return;
   }
@@ -3185,7 +3600,7 @@ function doNewProblems(warnId){
       }
     }
   } catch(e) {
-    $(warnId).textContent = "この設定では出来ません：排開だけでは作れない組み合わせです。";
+    $(warnId).textContent = T("この設定では出来ません：排開だけでは作れない組み合わせです。");
     return;
   }
   startSession(cfg, problems, widths, null, null, makeSeriesDraws(cfg, n));
@@ -3199,7 +3614,7 @@ $("resultShuffleBtn").addEventListener("click", function(){ askReplay("shuffle",
 $("resultReverseBtn").addEventListener("click", function(){ askReplay("reverse", "逆順でやる", "resultScreen"); });
 /* 止める: 確認ポップアップで「はい」ならトップ画面へ戻る */
 $("stopBtn").addEventListener("click", function(){
-  showConfirm("途中ですがやめますか？", function(){ resetSpeed(); sess = null; show("startScreen"); });
+  showConfirm("途中ですがやめますか？", function(){ resetSpeed(); sess = null; show("startScreen"); }, true);
 });
 $("homeBtn2").addEventListener("click", function(){ sess = null; show("startScreen"); });
 /* 全画面ボタン: ブラウザのバー等を隠して画面いっぱいに表示する
@@ -3233,13 +3648,20 @@ function syncFsBtns(){
   $("fsExitBtn").style.display = on ? "" : "none";
   $("fsEnterBtn").style.display = on ? "none" : "";
 }
-$("fsBtnTop").addEventListener("click", toggleFullscreen);
-$("fsBtn").addEventListener("click", toggleFullscreen);
 $("fsExitBtn").addEventListener("click", toggleFullscreen);
 $("fsEnterBtn").addEventListener("click", toggleFullscreen);
 document.addEventListener("fullscreenchange", syncFsBtns);
 document.addEventListener("webkitfullscreenchange", syncFsBtns);
-$("quitBtn").addEventListener("click", function(){ $("quitNote").style.display = ""; });
+$("quitBtn").addEventListener("click", function(){
+  /* トップ画面の「終了」は確認を出さず、そのまま終了する
+     （ユーザー指示 2026-11-28、多機能版 Personal Web と同じ）。
+     ブラウザ版はページ自身を閉じられるとは限らないので、全画面を
+     解除して window.close() を試し、閉じなかった場合はタブを
+     閉じる案内を出す */
+  try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
+  try{ window.close(); }catch(e){}
+  setTimeout(function(){ $("quitNote").style.display = ""; }, 350);
+});
 
 /* ================= keyboard (多機能版と同じ考え方) ================= */
 function activeScreenId(){ var s = screens.find(function(x){ return $(x).classList.contains("active"); }); return s || "startScreen"; }
@@ -3375,6 +3797,8 @@ document.querySelectorAll("section.screen").forEach(function(sec){
   }
   loadSettings();
   ensureRadioSelections();
+  snapshotHiraOriginals(document.body);
+  applyScript(document.body);
   window.addEventListener("load", ensureRadioSelections);
   window.addEventListener("pageshow", ensureRadioSelections);
   qSel.addEventListener("change", saveSettings);

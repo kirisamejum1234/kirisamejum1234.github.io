@@ -1,7 +1,7 @@
 /* 初級用フラッシュ暗算 Service Worker — version-linked cache.
    Bump APP_VERSION together with the app version; old caches are
    deleted on activate so a new release never sticks to an old cache. */
-var APP_VERSION = "20261124-1";
+var APP_VERSION = "20261128-6";
 var CACHE = "shokyu-flash-v" + APP_VERSION;
 var ASSETS = [
   "./",
