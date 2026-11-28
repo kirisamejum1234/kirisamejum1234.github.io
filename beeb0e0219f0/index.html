@@ -55,21 +55,46 @@
     touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   .stepbtn:disabled { opacity:.3; cursor:default; }
   .stepbtn.lbl { width:44px; font-size:12px; font-weight:bold; white-space:nowrap; padding:0; }
-  .row .stepper input { width:78px; padding-left:6px; padding-right:6px; }
+  /* 数字入力枠は全行で同じ大きさにそろえ、左端も全行で一致させる
+     (2026-11-28 ユーザー指示。Personalベース共通の配置そろえ)。
+     枠の幅は全行 98px に統一する (加速の最長表示「-100.0」が
+     切れずに入る幅。実測で内容幅 91px + 枠線分)。行は右寄せ
+     (space-between) のため、枠の左端は「フォーム右端 − 後ろのボタン
+     幅 − 枠の幅 − 右余白」で決まる。後ろのボタン幅が一番大きい加速
+     (%) の行 (111px) を左端ラインの基準にし、全体の秒数 (82px) は
+     右余白 29px、通常のステッパー (48px) は右余白 63px をステッパー
+     の padding-right で吸収して、全行の枠の左端を全体の秒数の行と
+     同じ1本の線にそろえる (余白の量は枠幅に依らない)。引き算の
+     口数はステッパーが無いため、margin-left: calc(100% − (111px +
+     枠幅)) で同じ左端に合わせる (下の #subCount の規則)。
+     幅480px以下では、加速行のボタン間隔を詰め (gap 4px→2px)、
+     後ろのボタン幅が 108px になる分、右余白と引き算の口数の
+     margin-left をメディア側で差し替える。
+     例外 (2026-11-28、Personal 横展開): 加速の行だけは全ボタンを
+     1行に並べるため、幅400px以下では操作側を画面中央に置き、枠の
+     左端がこの基準線から外れる (ユーザーが了承済み。他の行の
+     そろえは従来どおり維持する) */
+  .row .stepper input { width:98px; padding-left:6px; padding-right:6px; }
+  #settingsScreen .row .stepper:not(.sec) { padding-right:63px; }
+  #settingsScreen .row .stepper.sec:not(.accel-step) { padding-right:29px; }
+  #subCount { width:98px; margin-left:calc(100% - 209px); }
   /* 秒数の行はボタンが4つ並ぶため、狭い画面でも収まるよう一回り小さくする */
   .stepper.sec .stepbtn { width:38px; height:42px; }
-  /* 加速の行はボタンが多いので、見出しと操作を2段に分ける */
+  /* 加速の行はボタンが多いので、見出しと操作を2段に分ける。
+     操作側は全ボタンを1行に並べる (折り返さない。2026-11-28
+     ユーザー指示、Personal ver.20261123-17 の横展開・Web版のみ)。
+     狭い画面での中央寄せ・間隔詰めは末尾のメディアクエリ側で行う */
   #accelTimeRow { flex-direction:column; align-items:stretch; gap:6px; }
   #accelTimeRow > label { min-width:0; }
-  #accelTimeRow .stepper { flex-wrap:wrap; justify-content:flex-end; }
+  #accelTimeRow .stepper { flex-wrap:nowrap; justify-content:flex-end; }
   #accelTimeRow .stepbtn { width:34px; font-size:11px; }
-  #accelTimeRow .stepper input { width:62px; }
+  #accelTimeRow .stepper input { width:98px; }
   /* 符号ボタン（iPhoneの数字キーボードには「−」キーが無いため） */
   .signbtn { width:34px; height:42px; flex:none; font-size:15px; font-weight:bold; line-height:1; padding:0;
     background:#263238; color:#fff; border:1px solid #455a64; border-radius:10px; cursor:pointer; }
   .signbtn.on { background:#00b84f; border-color:#00b84f; }
   .stepper.sec { gap:3px; }
-  .row .stepper.sec input { width:94px; padding-left:6px; padding-right:6px; }
+  /* 秒数の枠の幅も全行共通の 98px (.row .stepper input の規則) */
   .row.sec-row { flex-wrap:wrap; }
   .check { display:flex; gap:10px; align-items:flex-start; margin:14px 0; font-size:13px; line-height:1.5; }
   .check input { width:22px; height:22px; margin-top:2px; accent-color:#00b84f; }
@@ -77,25 +102,32 @@
     border:none; border-radius:10px; padding:14px 22px; font-size:16px;
     background:#1c1c1c; color:#fff; cursor:pointer; font-family:inherit;
   }
+  /* 判定・結果画面のボタン (ver.20261126-2): 地色 #1c1c1c は黒背景と
+     近くて輪郭が見えず分かりづらかったため、この2画面だけ少し明るい
+     地色＋枠線にして、押せる場所がぱっと見で分かるようにする。
+     配色の系統 (暗い地に白文字) は変えない。グレー表示のボタンは除く */
+  #judgeScreen button:not(.btn-grey), #resultScreen button:not(.btn-grey) {
+    background:#2b2b2b; border:1px solid #595959;
+  }
   button.primary { background:#00b84f; color:#fff; font-weight:bold; font-size:18px; padding:14px 40px; }
-  /* 条件を満たす並び替えが作れない問題のボタン: 押せるまま見た目だけグレー */
-  button.btn-grey { background:#3d3d3d; color:#9a9a9a; }
+  /* 条件を満たす並び替えが作れない問題のボタン: 押せるまま見た目だけグレー。
+     通常ボタン (判定・結果は #2b2b2b) より地色・文字・枠を落として差を出す */
+  button.btn-grey { background:#1c1c1c; color:#8a8a8a; border:1px solid #333333; }
   button:active { opacity:.75; }
   /* 並列の選択肢ボタン（モード選択・級種別）: 片方だけ緑だと、選ぶ前から
      「そちらが推奨」に見えて誘導のようになるので同色にそろえ、押した瞬間だけ緑にする */
   button.choice { font-weight:bold; font-size:18px; }
   button.choice:active { background:#00b84f; opacity:1; }
   .btnrow-settings { display:flex; gap:12px; justify-content:center; margin-top:26px; }
-  /* 設定画面の下段: 「戻る」と「次へ」を横に大きくし、「全画面」は
-     内容なりの幅のまま（ユーザー指示 2026-11-23、4アプリ共通。
-     Web版の設定画面には終了ボタンは元々無い）。文字は元のサイズの
-     ままボタン幅に十分収まる。flex-basis は 0 だとボタン左右の
-     padding 分だけ土台がずれて幅がそろわないため、padding より
-     大きい共通値にして両ボタンを等幅に広げる */
+  /* 設定画面の下段: 「戻る」と「次へ」を横に大きくする
+     （「全画面」ボタンは左上の固定ボタンへ統一したため、この行には
+     置かない。2026-11-28）。文字は元のサイズのままボタン幅に十分
+     収まる。flex-basis は 0 だとボタン左右の padding 分だけ土台が
+     ずれて幅がそろわないため、padding より大きい共通値にして
+     両ボタンを等幅に広げる */
   #settingsScreen .btnrow-settings > button { flex:1 1 100px; }
-  #settingsScreen .btnrow-settings > #fsBtn { flex:0 0 auto; }
-  #resultScreen .btnrow-settings { flex-wrap:wrap; gap:8px; margin-top:auto; padding-top:24px; }
-  #resultScreen .btnrow-settings button { padding:12px 8px; font-size:13px; white-space:nowrap; }
+  #resultScreen .btnrow-settings { flex-wrap:wrap; gap:10px; margin-top:auto; padding-top:24px; }
+  #resultScreen .btnrow-settings button { padding:15px 18px; font-size:17px; font-weight:bold; white-space:nowrap; }
   /* 数字表示 */
   #flashScreen, #countScreen { padding:0; }
   #countInfo { text-align:center; color:#fff; font-size:20px; margin-top:26px; }
@@ -106,7 +138,10 @@
     padding:4vh 6vw; max-width:92vw;
   }
   #flashOval { border:none; padding:0; }  /* 計算に使う数字は丸で囲まない（丸はカウントダウンのみ） */
-  #flashStage { position:relative; width:100%; height:100%; }
+  /* 計算画面は上端に帯 (68px) を取り、ステージは帯の下だけにする。
+     左上の固定ボタン (高さ48px・下端58px) が帯の中に収まり、数字が
+     ボタンの下を通過したり重なったりしない (PC版の帯と同じ考え方) */
+  #flashStage { position:relative; width:100%; height:calc(100% - 68px); margin-top:68px; }
   .scroll-lane { position:absolute; overflow:hidden; }
   .scroll-num { position:absolute; transform:translate(-50%,-50%); white-space:nowrap; font-weight:bold; line-height:1.05; }
   .flash-cell { position:absolute; transform:translate(-50%,-50%); text-align:center; white-space:nowrap; visibility:hidden; color:#00b84f; font-weight:bold; }
@@ -153,15 +188,19 @@
   }
   .result-row { display:none; justify-content:flex-end; padding:10px 12px 0; }
   .bottom-buttons {
-    display:flex; gap:8px;
-    padding:12px 12px calc(12px + env(safe-area-inset-bottom)); background:#000;
+    display:flex; gap:10px;
+    padding:14px 12px calc(14px + env(safe-area-inset-bottom)); background:#000;
   }
-  .bottom-buttons button { flex:1; padding:12px 2px; font-size:12px; white-space:nowrap; }
+  /* 判定画面の下部ボタン (ver.20261126-2): 12px は全画面でもスマホでも
+     小さくて分かりづらかったため 16px 太字に拡大。狭い画面で1行に
+     収まらない長い文字は、縮めずにボタンの中で2行に折り返す
+     (詰め込み・はみ出し禁止の原則) */
+  .bottom-buttons button { flex:1; padding:15px 4px; font-size:16px; font-weight:bold; white-space:normal; line-height:1.3; text-align:center; }
   #judgeSpeedRow { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:20px; }
-  #judgeSpeedRow button { padding:9px 13px; font-size:14px; }
+  #judgeSpeedRow button { padding:12px 16px; font-size:16px; font-weight:bold; }
   #judgeSpeedRow button.speed-sel { background:#ffd400; color:#000; font-weight:bold; }
   #judgeSpeedRow button:disabled { opacity:.4; }
-  .judge-act-btn { min-width:230px; padding:13px 0; font-size:16px; font-weight:bold; }
+  .judge-act-btn { min-width:260px; padding:16px 10px; font-size:19px; font-weight:bold; }
   .judge-act-btn:disabled { opacity:.4; }
   /* 「答えを見る」で出す正解: 中央に、計算の数字くらいの大きさで緑色に */
   .big-answer { color:#00b84f; font-weight:bold; line-height:1.15; white-space:nowrap; }
@@ -177,15 +216,11 @@
      はみ出し分がスクロール範囲の外へ出て、下の行に届かなくなる（実機で確認）。
      内側ラッパー（min-height:100%）で「収まれば中央寄せ、はみ出せば上からスクロール」にする */
   #titleScreen.active, #confirmScreen.active, #settingsScreen.active, #answerScreen.active, #judgeScreen.active, #resultScreen.active { display:block; overflow-y:auto; padding:0; }
-  /* 「全画面」ボタンの置き場所（2026-11-23、8アプリ共通の強化）:
-     どの画面からでも全画面にできるよう全画面に置く。既存要素の
-     大きさ・文字の大きさは変えず、詰め込まない。スクロール画面では
-     見出しとは別の行（fs-row）に右寄せで置き、カウントダウン・
-     計算画面では右上の隅（fs-corner）に置く（左上の「全画面を終了」
-     とは反対の隅なので、全画面中も互いに重ならない） */
-  .fs-row { align-self:stretch; display:flex; justify-content:flex-end; margin-bottom:10px; }
+  /* 「全画面」ボタンの置き場所（2026-11-28、全アプリ共通の統一）:
+     画面ごとのボタンは廃止し、左上に固定した #fsEnterBtn /
+     #fsExitBtn の入れ替えに統一した（下記のボタン定義を参照）。
+     以前の右寄せ行（fs-row）・右上の隅（fs-corner）は使わない */
   #countScreen, #flashScreen { position:relative; }
-  .fs-corner { position:absolute; top:calc(10px + env(safe-area-inset-top)); right:calc(10px + env(safe-area-inset-right)); z-index:50; background:rgba(28,28,28,.85); color:#bbb; border:1px solid #444; border-radius:6px; font-size:12px; padding:7px 12px; }
   .screen-inner { min-height:100%; width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px; }
   #judgeScreen .screen-inner { padding-bottom:150px; }  /* 下部の固定ボタンに最後の行が隠れないように */
   /* 解答画面: 「解答」ボタンは入力欄のすぐ下に置く。キーボードを開いたままでも、
@@ -197,17 +232,26 @@
   ::-webkit-scrollbar-track { background:#0d0d0d; }
   ::-webkit-scrollbar-thumb { background:#4a4a4a; border-radius:4px; }
   ::-webkit-scrollbar-thumb:hover { background:#6a6a6a; }
-  /* 全画面のときだけ、左上の「全画面を終了」ボタンに各画面の見出しが
-     重ならないよう、内容の上余白を広げる（通常表示は変えない） */
-  :fullscreen .screen-inner { padding-top:56px; }
+  /* 左上の固定ボタン（全画面／全画面を終了、高さ48px・下端58px）と
+     内容が重ならないよう、スクロールする画面では常時、上側の余白を
+     確保する。背の低い画面で内容が上詰めになったときや、先頭まで
+     スクロールしたときでも、ボタンと見出し・文字が重ならないための
+     文字側の調整（ボタン側は左上の定位置から動かさない） */
+  #titleScreen .screen-inner, #confirmScreen .screen-inner,
+  #settingsScreen .screen-inner, #answerScreen .screen-inner,
+  #judgeScreen .screen-inner, #resultScreen .screen-inner { padding-top:68px; }
   /* 矢印キー移動のフォーカス先が目で分かるようにする */
   .screen :focus-visible { outline:2px solid #00b84f; outline-offset:2px; }
   /* マウスドラッグでスクロールしている間は文字を選択しない */
   .drag-scrolling, .drag-scrolling * { user-select:none !important; -webkit-user-select:none !important; }
-  /* 全画面のときだけ左上の隅に出す終了ボタン（小さく目立たない。
-     判定画面の下部ボタン帯と重ならないよう下ではなく上に置く） */
-  #fsExitBtn { position:fixed; top:calc(10px + env(safe-area-inset-top)); left:calc(10px + env(safe-area-inset-left)); z-index:9999; background:rgba(28,28,28,.85); color:#bbb; border:1px solid #444; border-radius:6px; font-size:12px; padding:7px 12px; opacity:.55; }
-  #fsExitBtn:hover { opacity:.95; }
+  /* 全画面ボタン（全画面／全画面を終了）: 左上の同じ位置に固定し、
+     状態で入れ替える（位置はフラッシュ暗算Personal の現行方式:
+     左上から 10px）。以前の小さな半透明ボタンは画面に対して小さ
+     すぎたため大きくし、文言の長さで寸法が変わらないよう両ボタン
+     とも固定寸法 (150px × 48px) にそろえる。見た目は共通デザインを
+     押し付けず、このアプリの判定・結果画面のボタン（#2b2b2b の地色
+     ＋#595959 の枠＋白文字・太字・角丸10px）に合わせる */
+  #fsEnterBtn, #fsExitBtn { position:fixed; top:calc(10px + env(safe-area-inset-top)); left:calc(10px + env(safe-area-inset-left)); z-index:9999; width:150px; height:48px; padding:0; background:#2b2b2b; color:#fff; border:1px solid #595959; border-radius:10px; font-size:16px; font-weight:bold; }
   /* 解答画面の画面内キーパッド（タブレットPC等、キーボードが出ない環境用） */
   .pad-grid { display:grid; grid-template-columns:repeat(3,76px) 88px; gap:8px; justify-content:center; }
   .pad-grid [data-key="next"] { grid-column: 4; grid-row: 1 / span 4; }
@@ -224,19 +268,43 @@
   @media (max-width:480px){
     h1 { font-size:26px; }
     .row input { width:92px; }
-    .row .stepper input { width:74px; }
+    .row .stepper input { width:98px; }
+    #accelTimeRow .stepper { gap:2px; }
+    #accelTimeRow .stepper input { width:98px; }
+    #settingsScreen .row .stepper:not(.sec) { padding-right:60px; }
+    #settingsScreen .row .stepper.sec:not(.accel-step) { padding-right:26px; }
+    #subCount { width:98px; margin-left:calc(100% - 206px); }
     th, td { padding:6px 8px; }
     table { font-size:14px; }
     td.val { font-size:16px; }
     .mark { font-size:96px; }
     .judge-detail { font-size:17px; }
   }
+  /* 加速の行を1行に保つための狭幅調整 (2026-11-28 ユーザー指示、
+     Personal ver.20261123-17 の横展開・Web版のみ)。ボタンの大きさ
+     は変えない。幅400px以下では操作側の塊を画面中央に置き、端の
+     ボタンが画面外に切れないようにする (塊はフォームより広く
+     なりうるが、中央寄せなので画面の内側に収まる)。幅360px以下
+     ではボタン間の間隔だけ詰める。幅350px以下では、それでも
+     1行分 (ボタン7個 238px + 間隔) が画面幅に収まらないため、
+     加速の入力枠だけ Personal の狭幅寸法 (74px) に落とす
+     (この行だけ枠の横位置・幅が他の行とそろわないのは了承済み) */
+  @media (max-width:400px){
+    #accelTimeRow .stepper { position:relative; left:50%; transform:translateX(-50%); width:max-content; }
+  }
+  @media (max-width:360px){
+    #accelTimeRow .stepper.sec { gap:1px; }
+  }
+  @media (max-width:350px){
+    #accelTimeRow .stepper input { width:74px; }
+  }
 </style>
 <style id="theme-c">
   /* ===== テーマC「カラフル原色」: 計算前画面（起動・設定・確認）だけに適用。
      カウントダウン以降の画面には一切当てない（従来どおり黒背景） ===== */
   #titleScreen, #settingsScreen, #confirmScreen { background:#fdfdf8; color:#212121; }
-  body:has(> #titleScreen.active), body:has(> #settingsScreen.active),
+  body:has(> #titleScreen.active),
+  body:has(> #settingsScreen.active),
   body:has(> #confirmScreen.active) { background:#fdfdf8; }
   /* 上端のレインボー帯（画面端のみ） */
   #titleScreen::before, #settingsScreen::before, #confirmScreen::before {
@@ -294,7 +362,7 @@
   #settingsScreen .form > .row:nth-of-type(4n) > label { color:#e65100; }
   #settingsScreen input[type=radio], #settingsScreen input[type=checkbox],
   #confirmScreen input[type=radio], #confirmScreen input[type=checkbox] {
-    accent-color:#e53935 !important;
+    accent-color:#ffffff !important;
   }
   /* ラジオは各ラベルの中で右寄せ（テキストの右にボタン）。ラベル自体は
      中身の幅だけにし（inline-flex）、行の中で横に流れさせる。
@@ -320,8 +388,22 @@
   #settingsScreen .row > div.vchoices > label, #confirmScreen .row > div.vchoices > label{ display:flex; width:100%; justify-content:space-between; }
   #settingsScreen .row > div.vchoices > #subStyleNote,
   #settingsScreen .row > div.vchoices > #subStyleWarn{ flex:0 0 auto; width:100%; }
+  /* 選択肢が複数行に積まれる行 (縦積み・折り返し) は、項目名を
+     中央ぞろえにすると1行目の選択肢より下にずれるため、上端を
+     1行目にそろえる (2026-11-28 ユーザー指示の総点検)。
+     ステッパーの行は入力枠との中央ぞろえが正しいので除く */
+  #settingsScreen .row:has(> div:not(.stepper)){ align-items:flex-start; }
+  /* 空の注記・警告は要素自体を消す (空のまま置くと、その分の間隔が
+     行間に残って不自然に空く。PC版と同じ直し方) */
+  #subStyleNote:empty, #subStyleWarn:empty, #digitModeNote:empty{ display:none; }
   /* 秒数のステッパーは右寄せ（折り返して下の行に出ても右端にそろえる） */
   #settingsScreen .row.sec-row .stepper{ margin-left:auto; }
+  /* ステッパーの行は、見出しが長くて1行に収まらない幅では
+     ステッパーを下の行へ回して右寄せにする (全体の秒数の行と
+     同じ逃がし方。枠の左端は右端基準なので下に回ってもそろう)。
+     収まる幅では折り返さず、見た目は変わらない */
+  #settingsScreen .row:has(> .stepper){ flex-wrap:wrap; }
+  #settingsScreen .row:has(> .stepper) .stepper{ margin-left:auto; }
   /* 右側に置かれる選択肢グループは、折り返して縦に積まれた行も右端に
      そろえる。箱（flexコンテナ）自体は行の右端まで届いていても、
      折り返したラベルが箱の左側に寄ると、その行のラジオが他行の
@@ -385,6 +467,7 @@
 })();
 </script>
 
+<button id="fsEnterBtn" type="button">全画面</button>
 <button id="fsExitBtn" type="button" style="display:none">全画面を終了</button>
 
 <!-- 設定 -->
@@ -418,7 +501,6 @@
       <label><input type="radio" name="confirmNumSize" value="medium" checked style="width:20px;height:20px;accent-color:#00b84f;vertical-align:middle"> 中</label>
       <label><input type="radio" name="confirmNumSize" value="large" style="width:20px;height:20px;accent-color:#00b84f;vertical-align:middle"> 大</label>
     </div></div>
-  <div class="fs-row" style="width:min(92vw,420px);align-self:center"><button class="fs-enter" id="confirmFsBtn">全画面</button></div>
   <div class="btnrow-settings">
     <button id="confirmBackBtn">戻る</button>
     <button class="primary" id="confirmStartBtn">スタート</button>
@@ -432,7 +514,6 @@
   <h1 style="margin-bottom:34px">スクロール算</h1>
   <div style="display:flex;flex-direction:column;gap:16px;width:min(92vw,340px)">
     <button class="choice" id="titleStartBtn" style="padding:20px 22px;font-size:19px">始める</button>
-    <button class="choice fs-enter" id="titleFsBtn" style="padding:20px 22px;font-size:19px">全画面</button>
   </div>
   </div>
 </section>
@@ -506,9 +587,10 @@
         <p class="note" id="subStyleNote" style="margin:0"></p>
         <p id="subStyleWarn" style="margin:0;color:#ff6961;font-size:12px;font-weight:bold"></p>
       </div></div>
-    <div class="row wrap-row" id="subCountRow"><label>引き算の数 <span class="note">ふつうの時</span></label>
+    <div class="row wrap-row" id="subCountRow"><label>引き算の口数 <span class="note">ふつうの時</span></label>
       <div class="vchoices" style="font-size:14px">
-        <div><input id="subCount" type="number" inputmode="numeric" min="1" placeholder="おまかせ"> <span class="note">口（空欄＝おまかせ）</span></div>
+        <div><input id="subCount" type="number" inputmode="numeric" min="1" placeholder="おまかせ"></div>
+        <p class="note" style="margin:0">口（空欄＝おまかせ）</p>
         <label><input type="radio" name="subArrange" value="random" checked style="width:20px;height:20px;accent-color:#00b84f;vertical-align:middle"> ランダム</label>
         <label><input type="radio" name="subArrange" value="together" style="width:20px;height:20px;accent-color:#00b84f;vertical-align:middle"> 連続する</label>
         <label><input type="radio" name="subArrange" value="separate" style="width:20px;height:20px;accent-color:#00b84f;vertical-align:middle"> 連続しない</label>
@@ -548,7 +630,6 @@
     <div class="btnrow-settings">
       <button id="settingsBackBtn">戻る</button>
       <button class="primary" id="startBtn">次へ</button>
-      <button id="fsBtn">全画面</button>
     </div>
     <p class="small">iPhone: 共有ボタン →「ホーム画面に追加」でアプリのように使えます<br>音が出ない場合は、音量が上がっているか確認してください</p>
   </div>
@@ -557,21 +638,18 @@
 
 <!-- カウントダウン -->
 <section id="countScreen" class="screen">
-  <button class="fs-enter fs-corner" id="countFsBtn">全画面</button>
   <div class="circle-wrap"><div class="oval" id="countOval"><div id="countNum" class="numfont">3</div></div></div>
   <div id="countInfo"></div>
 </section>
 
 <!-- 数字表示 -->
 <section id="flashScreen" class="screen">
-  <button class="fs-enter fs-corner" id="flashFsBtn">全画面</button>
   <div id="flashStage"></div>
 </section>
 
 <!-- 解答入力 -->
 <section id="answerScreen" class="screen">
   <div class="screen-inner">
-  <div class="fs-row"><button class="fs-enter" id="answerFsBtn">全画面</button></div>
   <div style="font-size:19px" id="answerTitle">第1問　答えを入力してください</div>
   <div id="answerGrid"></div>
   <div id="keypad" style="margin-top:12px">
@@ -589,7 +667,6 @@
 <!-- 正誤判定 -->
 <section id="judgeScreen" class="screen">
   <div class="screen-inner">
-  <div class="fs-row"><button class="fs-enter" id="judgeFsBtn">全画面</button></div>
   <div class="mark" id="judgeMark">〇</div>
   <div style="font-size:28px;font-weight:bold" id="judgeText">正解！</div>
   <div id="judgeSpeedRow"></div>
@@ -611,7 +688,6 @@
 <!-- リザルト -->
 <section id="resultScreen" class="screen">
   <div class="screen-inner">
-  <div class="fs-row"><button class="fs-enter" id="resultFsBtn">全画面</button></div>
   <h1 style="margin-bottom:6px">リザルト</h1>
   <div class="result-table-wrap"><table><thead><tr><th>問題</th><th>正解</th><th>あなたの答え</th><th>判定</th></tr></thead>
   <tbody id="resultBody"></tbody></table></div>
@@ -627,9 +703,9 @@
 </section>
 
 <div id="reorderModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:300;align-items:center;justify-content:center;padding:20px">
-  <div style="background:#1c1c1c;border-radius:14px;padding:26px 24px;max-width:520px;width:100%;text-align:center">
+  <div id="reorderModalBox" style="background:#1c1c1c;border-radius:14px;padding:26px 24px;max-width:520px;width:100%;text-align:center">
     <div id="reorderModalText" style="color:#fff;font-size:16px;line-height:1.7;margin-bottom:20px"></div>
-    <div style="display:flex;gap:12px;justify-content:center">
+    <div id="reorderBtnRow" style="display:flex;gap:12px;justify-content:center">
       <button id="reorderYesBtn" class="primary" style="padding:12px 34px">はい</button>
       <button id="reorderNoBtn" style="padding:12px 34px">いいえ</button>
     </div>
@@ -934,6 +1010,17 @@ function makeNumber(minD, maxD, vary){
   }
   if(genPlaces <= 0) return intPart;
   const p = genPlaces;
+  /* 小数オンのときの特別ルール: 一の位は必ず0にする。桁数は整数部の
+     桁数（一の位の0も1桁に数える）で、桁数1のときは整数部が0になる
+     （0.xxx の数）。例: 最小2桁・最大3桁・小数第2位までなら
+     230.5 / 20.04 / 150.32 のような数になる（PC版と同じ。
+     2026-11-28 ユーザー確定、Personal ver.20261123-19 と同じルール） */
+  if(d <= 1) intPart = 0n;
+  else {
+    let s = String(rand(1, 9));
+    for(let i = 1; i < d - 1; i++) s += String(rand(0, 9));
+    intPart = BigInt(s + "0");
+  }
   const f = rand(0, p);   // 小数部の長さ（0なら整数）
   let frac = 0n;
   if(f > 0){
@@ -973,12 +1060,14 @@ function isCleanRepeat(arr){
 }
 function hikiNeverPossible(minD, maxD, mouth, places){
   /* 「引き続ける・マイナスにならない」が作れる設定か。
-     1口目は最大桁数（最大 10^最大桁数-1）、引く数は最小でも
-     10^(最小桁数-1) ずつ引く。これでも答えが1以上残せる設定だけ作れる。
-     小数オンの時は、値を 10^places 倍した単位で同じ判定をする */
+     1口目は最大桁数で出せる最大の数、引く数は最小桁数で出せる最小の
+     数ずつ引く。これでも答えが1以上残せる設定だけ作れる。
+     小数オンの時は、値を 10^places 倍した単位で同じ判定をする
+     （出せる数の範囲は absRangeP が一の位0の特別ルール込みで返す） */
   const p = places || 0;
-  const lo = minD >= 1 ? 10n ** BigInt(minD - 1 + p) : 1n;
-  return (10n ** BigInt(maxD + p) - 1n) - BigInt(mouth - 1) * lo >= 1n;
+  const lo = absRangeP(minD, p)[0];
+  const hi = absRangeP(maxD, p)[1];
+  return hi - BigInt(mouth - 1) * lo >= 1n;
 }
 function digitPlan(minD, maxD, count){
   /* 桁数の出し方がランダムなときの、各口の桁数の割り当て表。
@@ -1008,7 +1097,7 @@ function makeHikitsuzukeruNever(minD, maxD, mouth, vary, noRepeat){
   /* 「引き続ける・マイナスにならない」を構成的に作る。1口目は最大桁数。
      途中経過から次に引ける上限を計算しながら決めるので、途中も答えも
      必ずプラスに収まる。作れない設定では null を返す */
-  const lo = minD >= 1 ? 10n ** BigInt(minD - 1 + genPlaces) : 1n;
+  const lo = absRangeP(minD, genPlaces)[0];
   let bestBuilt = null;   // (割合の崩れ, 問題) 一番崩れていない完成品
   for(let t = 0; t < 300; t++){
     const first = makeNumber(maxD, maxD, false);
@@ -1022,9 +1111,19 @@ function makeHikitsuzukeruNever(minD, maxD, mouth, vary, noRepeat){
       let val = null;
       for(let k = 0; k < 60; k++){
         // まず割り当てられた桁数で探し、残りの上限に収まらない
-        // ときだけ桁数を問わず探す（割合はなるべく守る）
-        const cand = (plan !== null && k < 40) ? makeNumber(plan[i], plan[i], false) : hikiSubNumber(minD, maxD, vary);
-        if(cand > cap) continue;
+        // ときだけ桁数を問わず探す（割合はなるべく守る）。
+        // 割り当て桁数の候補は、その桁で出せる数字の範囲
+        // （一の位0の特別ルール込み）と上限 cap の両方に収まる
+        // ものから pickValid で選ぶ（PC版 _pick_valid と同じ）
+        let cand;
+        if(plan !== null && k < 40){
+          const [dLo, dHi] = absRangeP(plan[i], genPlaces);
+          cand = pickValid(dLo, dHi < cap ? dHi : cap, plan[i], false);
+          if(cand === null) continue;
+        } else {
+          cand = hikiSubNumber(minD, maxD, vary);
+          if(cand > cap) continue;
+        }
         if(noRepeat && rest.length && cand === rest[rest.length - 1]) continue;
         val = cand; break;
       }
@@ -1102,6 +1201,93 @@ function subPositions(mouth, count, arrange, answerMode){
   for(let t = 0; t < 50 && !midOk(pos); t++) pos = sample();
   return pos;
 }
+function randBigBetween(a, b){
+  /* [a, b]（BigInt）から一様に1つ選ぶ。範囲が広くても正確に選べる
+     よう、ビット単位の棄却サンプリングにする */
+  if(a >= b) return a;
+  const span = b - a + 1n;
+  const bits = span.toString(2).length;
+  const mask = (1n << BigInt(bits)) - 1n;
+  for(let t = 0; t < 100; t++){
+    let v = 0n, produced = 0;
+    while(produced < bits){
+      v = (v << 32n) | BigInt(Math.floor(Math.random() * 0x100000000));
+      produced += 32;
+    }
+    v &= mask;
+    if(v < span) return a + v;
+  }
+  return a + (BigInt(Math.floor(Math.random() * 1e6)) % span);
+}
+function absRangeP(digits, places){
+  /* 桁数 digits の数字の絶対値が取りうる範囲（拡大整数・BigInt）。
+     0ちょうどは含まない。小数オンの時は一の位が0の数字だけが出る
+     特別ルールがあるので、桁数1のときは1未満の数（整数部0）だけ、
+     桁数2以上のときは一の位が0の整数部を持つ数だけが範囲になる
+     （PC版 _abs_range_p と同じ） */
+  if(places > 0){
+    if(digits >= 2)
+      return [10n ** BigInt(digits - 1 + places),
+              10n ** BigInt(digits + places) - 10n ** BigInt(places + 1) + 10n ** BigInt(places) - 1n];
+    return [1n, 10n ** BigInt(places) - 1n];
+  }
+  if(digits >= 1)
+    return [10n ** BigInt(digits - 1), 10n ** BigInt(digits) - 1n];
+  return [1n, 9n];
+}
+function validCeil(x, digits, places){
+  /* 桁数 digits・小数 places 位で「出せる数字」のうち、x 以上の最小のもの。
+     無ければ null。小数オフのときは全ての整数が出せる */
+  if(places <= 0) return x;
+  if(x <= 0n) return absRangeP(digits, places)[0];
+  const scale = 10n ** BigInt(places);
+  if(digits <= 1) return x <= scale - 1n ? x : null;
+  const ip = x / scale;
+  const loIp = 10n ** BigInt(digits - 1), hiIp = 10n ** BigInt(digits) - 10n;
+  if(ip < loIp) return loIp * scale;
+  if(ip > hiIp) return null;
+  if(ip % 10n === 0n) return x;
+  const nip = (ip / 10n + 1n) * 10n;
+  return nip <= hiIp ? nip * scale : null;
+}
+function validFloor(x, digits, places){
+  /* 桁数 digits・小数 places 位で「出せる数字」のうち、x 以下の最大のもの。
+     無ければ null */
+  if(places <= 0) return x;
+  const scale = 10n ** BigInt(places);
+  if(digits <= 1){
+    if(x < 1n) return null;
+    return x >= scale ? scale - 1n : x;
+  }
+  const ip = x / scale;
+  const loIp = 10n ** BigInt(digits - 1), hiIp = 10n ** BigInt(digits) - 10n;
+  if(ip > hiIp) return hiIp * scale + (scale - 1n);
+  if(ip < loIp) return null;
+  if(ip % 10n === 0n) return x;
+  const fip = (ip / 10n) * 10n;
+  return fip >= loIp ? fip * scale + (scale - 1n) : null;
+}
+function pickValid(a, b, digits, preferHigh){
+  /* [a, b] の範囲内で、桁数 digits の「出せる数字」を1つ選ぶ。
+     出せる数字が無ければ null。preferHigh の端に寄せて選ぶ
+     （PC版 _pick_valid と同じ） */
+  if(a > b) return null;
+  if(genPlaces <= 0) return randBigBetween(a, b);
+  const loV = validCeil(a, digits, genPlaces);
+  const hiV = validFloor(b, digits, genPlaces);
+  if(loV === null || hiV === null || loV > hiV) return null;
+  const span = hiV - loV;
+  for(let t = 0; t < 60; t++){
+    const cand = makeNumber(digits, digits, false);
+    if(cand < loV || cand > hiV) continue;
+    if(t < 25 && span > 0n){
+      if(preferHigh && cand < loV + span / 3n) continue;
+      if(!preferHigh && cand > hiV - span / 3n) continue;
+    }
+    return cand;
+  }
+  return preferHigh ? hiV : loV;
+}
 function makeProblem(minD, maxD, mouth, vary, sub, answerMode, noRepeat, subStyle, subCount, subArrange){
   if(sub && subStyle === "hikitsuzukeru" && answerMode === "mid") answerMode = "never";
   if(sub && subStyle === "hikitsuzukeru" && answerMode === "never" && mouth >= 2){
@@ -1141,6 +1327,7 @@ function makeProblem(minD, maxD, mouth, vary, sub, answerMode, noRepeat, subStyl
       positions = subPositions(mouth, subCount, subArrange, answerMode);
     let bestNeg = null, bestNever = null, bestMid = null;
     let bestNegH = null, bestNeverH = null, bestMidH = null, firstHard = null;
+    let bestMidAny = null, bestMidAnyH = null;   // mid で沈まなかった時の保険
     for(let attempt = 0; attempt < 1000; attempt++){
       let cand;
       if(subStyle === "hikitsuzukeru"){
@@ -1186,6 +1373,14 @@ function makeProblem(minD, maxD, mouth, vary, sub, answerMode, noRepeat, subStyl
         if(!bestNeg || total < bestNeg.total) bestNeg = { cand, total };
       } else if(answerMode === "mid"){
         if(dipsMid && (!bestMid || total > bestMid.total)) bestMid = { cand, total };
+        if(total > 0n){
+          /* 途中では沈まなかった候補でも、符号の約束（引き算の位置・
+             答えはプラス）を守るものは「なるべく近い」候補として残す。
+             これが無いと、沈む候補が見つからなかった時に引き算が1つも
+             無い問題へ落ちてしまう（PC版 make_problem と同じ直し） */
+          if(!bestMidAny || minPref < bestMidAny.minPref) bestMidAny = { cand, minPref };
+          if(noRepeat && hardOk && (!bestMidAnyH || minPref < bestMidAnyH.minPref)) bestMidAnyH = { cand, minPref };
+        }
       } else {
         if(!bestNever || minPref > bestNever.minPref) bestNever = { cand, minPref };
       }
@@ -1197,6 +1392,8 @@ function makeProblem(minD, maxD, mouth, vary, sub, answerMode, noRepeat, subStyl
     if(answerMode === "negative" && bestNeg) return bestNeg.cand;
     if(answerMode === "mid" && bestMid) return bestMid.cand;
     if(answerMode === "never" && bestNever) return bestNever.cand;
+    if(answerMode === "mid" && bestMidAnyH) return bestMidAnyH.cand;
+    if(answerMode === "mid" && bestMidAny) return bestMidAny.cand;
     // 万一見つからなければ全てプラスの問題にする
   }
   if(!noRepeat){
@@ -1374,24 +1571,15 @@ function refreshSeriesState(){
   $("layoutRow").style.display = "none";   /* 配置は方向で強制するので常に出さない */
   $("layoutShapeLabel").textContent = n === 4 ? "四角" : (n >= 5 ? "多角形" : "三角");
 }
-/* 小数: オンなら「小数第何位まで」の行を出す。オンの間、最小桁数は
-   0で固定（変更できない）。オフに戻すと、オンにする前の最小桁数へ
-   戻り、0になっていた最大桁数は1へ戻す */
-let decPrevMin = null;
+/* 小数: オンなら「小数第何位まで」の行を出す。最小桁数は小数オンでも
+   固定しない（オンの間もそのまま使え、0桁も選べる）。オフのときだけ、
+   0桁は使えないので最小・最大が0なら1へ戻す
+   （2026-11-28 ユーザー指示。Personal ver.20261123-19 と同じ） */
 function refreshDecState(){
   const on = checkedVal("decMode", "off") === "on";
   $("decPlacesRow").style.display = on ? "" : "none";
-  const minEl = $("minDigits");
-  if(on){
-    if(decPrevMin === null) decPrevMin = minEl.value;
-    minEl.value = "0";
-    minEl.disabled = true;
-    setStepEnabled("minDigits", false);
-  } else {
-    if(decPrevMin !== null){
-      minEl.value = (decPrevMin === "" || decPrevMin === "0") ? "1" : decPrevMin;
-      decPrevMin = null;
-    } else if(minEl.value === "0") minEl.value = "1";
+  if(!on){
+    if($("minDigits").value === "0") $("minDigits").value = "1";
     if($("maxDigits").value === "0") $("maxDigits").value = "1";
     refreshDigitModeState();
   }
@@ -1552,11 +1740,6 @@ function refreshDigitModeState(){
   setStepEnabled("minDigits", useMin);
   // 使わない間は最小桁数の行を隠す（値はそのまま残る）
   $("minDigitsRow").style.display = useMin ? "" : "none";
-  // 小数オンの間は最小桁数0で固定（上の判定より優先する）
-  if(checkedVal("decMode", "off") === "on"){
-    $("minDigits").disabled = true;
-    setStepEnabled("minDigits", false);
-  }
 }
 document.querySelectorAll('input[name="digitMode"]').forEach(r => r.addEventListener("change", refreshDigitModeState));
 refreshDigitModeState();
@@ -1825,6 +2008,45 @@ function scrollSchedule(count, cycles, scrollMode, overlap = 3){
   for(const c of cs){ starts.push(t); t += alpha * c; }
   return { starts, travels: cs.map(c => k * alpha * c) };
 }
+/* 全部出すの再生計画について、同一レーン内で後続の数字が先行の数字に
+   追いついて重なるのを防ぐため、必要な場合だけイベント単位で出現開始
+   時刻を遅らせる (PC版 throttle_all_mode_starts と同一ロジック)。
+   加速を付けると後ろの数字ほど移動時間が短く (=速く) なるため、その
+   ままでは後続が先行に追いついて重なってしまう。間隔が足りている
+   場合は何も変えないので、加速オフでは従来どおり全体の秒数ちょうどで
+   終わる */
+function throttleAllModeStarts(instances){
+  const byEvent = {};
+  for(const inst of instances)
+    (byEvent[inst.event] = byEvent[inst.event] || []).push(inst);
+  const prev = {};
+  for(const ev of Object.keys(byEvent).map(Number).sort((a, b) => a - b)){
+    const group = byEvent[ev];
+    let start = Math.max(...group.map(i => i.start));
+    for(const inst of group){
+      const a = prev[inst.lane];
+      if(!a) continue;
+      const ta = a.travel, tb = inst.travel, la = a.totalLen, lb = inst.totalLen;
+      if(ta <= 0 || tb <= 0 || la <= 0 || lb <= 0) continue;
+      const req = (pathProjection(a.points, a.tw, a.th)
+                   + pathProjection(inst.points, inst.tw, inst.th)) / 2
+                  + Math.max(4, Math.max(a.th, inst.th) * 0.25);
+      let bound;
+      if(lb / tb <= la / ta){
+        bound = a.start + req * ta / la;
+      } else {
+        bound = Math.max(
+          a.start + ta - tb * Math.max(la - req, 0) / lb,
+          a.start + ta * (lb + req) / la - tb);
+      }
+      start = Math.max(start, bound);
+    }
+    for(const inst of group){
+      inst.start = start;
+      prev[inst.lane] = inst;
+    }
+  }
+}
 /* 出し方・方向に応じた強制 (PC版 _refresh_scroll_state と同一仕様) */
 let _seriesStash = null, _dirStash = null, _dirAuto = false;
 function refreshScrollState(){
@@ -1899,7 +2121,7 @@ function readConfig(){
     randomRange: checkedVal("randomRangeMode", "4"),
     layout: "single"
   };
-  if(c.decOn) c.minD = 0;   // 小数オンの間、最小桁数は0で固定
+  // 小数オンでも最小桁数は固定しない（オンの間もそのまま使う）
   if(isNaN(c.series)) return startError("並列計算数には数値を入力してください。");
   /* ランダム/カオスでは自動で1に強制する。それ以外でオンの間は2〜12 */
   if(c.scrollMode === "one" && (c.direction === "random" || c.direction === "chaos")) c.series = 1;
@@ -1987,7 +2209,99 @@ function readConfig(){
   // 物理的に表示できない速さは弾く（1つの数字の表示時間が短すぎると、
   // 画面に出る前に消えてしまい、数字として見えないため）
 
+  /* 表示ガード: 一番長い表示が、再生計画の自動縮小の下限まで下げても
+     レーンに収まらない設定は、ここで止めて開始できないようにする
+     （無理に縮めて重なったりはみ出したりさせない） */
+  if(!displayFits(c)) return startError("数字が画面に収まりません。桁数・小数第何位まで・並列計算の数を減らしてください。");
   return c;
+}
+
+/* 一番長い表示（最大桁数＋コンマ＋符号＋小数部。引き続ける・答えが
+   マイナスのときは1口目が最大桁数+1桁）が、再生計画の自動縮小の
+   下限（6px）でも全レーンに収まるかを、数字フォント全種で確認する。
+   スクロール算の再生計画は、はみ出さないよう数字を自動で小さくする
+   仕様（絶対ルール）なので、ガードの線引きは「自動縮小でもなお
+   収まらない場合」とする（PC版 _display_fit_ok と同じ考え方）。
+   判定条件は scrollPlaybackPlan の縮小ループと同じ（レーンへの
+   収まり＋全部出すでは同一レーン内の重なり） */
+function displayFits(c){
+  let d = Math.max(1, c.maxD);
+  if(c.sub && c.subStyle === "hikitsuzukeru" && c.answerMode === "negative") d += 1;
+  let text = "8".repeat(d).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  if(c.sub) text = "-" + text;
+  if(c.decOn) text += "." + "8".repeat(c.decPlaces);
+  const sw = window.innerWidth, sh = Math.max(2, window.innerHeight - 68);
+  /* 全部出すの同一レーン内の重なり判定に使う間隔比率
+     （scrollPlaybackPlan と同じ組み立て） */
+  const laneRatio = {};
+  if(c.scrollMode === "all"){
+    const evLanes = [];
+    if(c.present === "seq"){
+      for(let s = 0; s < c.series; s++) for(let k = 0; k < c.mouth; k++) evLanes.push([s]);
+    } else if(c.present === "alt"){
+      for(let k = 0; k < c.mouth; k++) for(let s = 0; s < c.series; s++) evLanes.push([s]);
+    } else {
+      const all = []; for(let s = 0; s < c.series; s++) all.push(s);
+      for(let k = 0; k < c.mouth; k++) evLanes.push(all);
+    }
+    const savedCfg = cfg, savedPlay = playCfg;
+    let sched;
+    cfg = c; playCfg = null;   // computeCycles は playCfg || cfg を読む
+    try{
+      sched = scrollSchedule(evLanes.length, computeCycles(evLanes.length), "all");
+    } finally {
+      cfg = savedCfg; playCfg = savedPlay;
+    }
+    const lanePairs = {};
+    evLanes.forEach((lanes, j) => lanes.forEach(s => {
+      (lanePairs[s] = lanePairs[s] || []).push([sched.starts[j], sched.travels[j]]);
+    }));
+    for(const s in lanePairs) laneRatio[s] = laneMinRatio(lanePairs[s]);
+  }
+  const stage = document.createElement("div");
+  stage.style.cssText = "position:fixed;left:0;top:0;width:" + sw + "px;height:" + sh + "px;visibility:hidden;pointer-events:none;";
+  document.body.appendChild(stage);
+  const cell = document.createElement("div");
+  cell.className = "flash-cell numfont";
+  stage.appendChild(cell);
+  const savedChoice = numFontChoice;
+  const MIN = 6;   // 再生計画の自動縮小の下限
+  try{
+    for(const fam of Object.keys(FONT_FAMILY_BY_CHOICE)){
+      applyFontChoice(fam);
+      /* scrollPlaybackPlan の measure と同じ測り方（太字は線幅ぶん
+         の余裕率を掛ける） */
+      const margin = document.documentElement.classList.contains("num-bold") ? 1.10 : 1.0;
+      cell.style.fontSize = MIN + "px";
+      const tw = Math.max(inkWidthOf(cell, text), 1) * margin;
+      cell.textContent = text;
+      const th = Math.max(inkRectOf(cell).height, 1) * margin;
+      let rects;
+      if(c.layout === "diagcol")
+        rects = diagLaneRects(c.series, sw, sh, tw, th, c.diagDir || "tl");
+      else
+        rects = layoutPositions(c.series, c.layout, sw, sh).map(p => [
+          (p[0] - p[2] / 2) * sw, (p[1] - p[3] / 2) * sh,
+          Math.max(2, p[2] * sw), Math.max(2, p[3] * sh)]);
+      const allPath = c.direction === "diag" ? diagPathId(c.diagDir || "tl") : c.direction;
+      for(let s = 0; s < c.series; s++){
+        const lw = rects[s][2], lh = rects[s][3];
+        if(tw > lw || th > lh) return false;
+        if(c.scrollMode === "all"){
+          const ratio = laneRatio[s];
+          if(ratio != null && ratio > 0.01){
+            const pts = buildPath(allPath, lw, lh, tw, th);
+            if(pathLength(pts) * ratio < pathProjection(pts, tw, th) + Math.max(4, th * 0.25))
+              return false;
+          }
+        }
+      }
+    }
+    return true;
+  } finally {
+    stage.remove();
+    applyFontChoice(savedChoice);
+  }
 }
 
 /* ---------- 設定の記憶（同じブラウザでは前回の設定を引き継ぐ） ---------- */
@@ -2038,7 +2352,7 @@ document.querySelectorAll('input[name="confirmNumSize"]').forEach(r =>
 function saveSettings(){
   try{
     const data = {
-      minDigits: (checkedVal("decMode", "off") === "on" && decPrevMin !== null) ? decPrevMin : $("minDigits").value, maxDigits: $("maxDigits").value,
+      minDigits: $("minDigits").value, maxDigits: $("maxDigits").value,
       mouth: $("mouth").value, totalSeconds: $("totalSeconds").value,
       seriesCount: (_seriesStash !== null ? _seriesStash : $("seriesCount").value), seriesMode: checkedVal("seriesMode", "off"), seriesModeChosen: seriesModeChosen, accelTime: $("accelTime").value,
       scrollMode: checkedVal("scrollMode", "one"),
@@ -2184,16 +2498,17 @@ function onFsButton(){
     if(r && r.catch) r.catch(() => showFsHelp());   // 拒否された場合も無反応にしない
   }catch(e){ showFsHelp(); }
 }
-/* 「全画面」ボタンは全画面に置く（設定画面の #fsBtn と、各画面の
-   .fs-enter）。全て同じ動作で、表示だけを切り替えるため、進行中の
-   カウントダウン・再生・入力は止まらない */
-document.querySelectorAll("#fsBtn, .fs-enter").forEach(b =>
-  b.addEventListener("click", onFsButton));
-/* 全画面中だけ「全画面を終了」ボタンを出す。Esc やブラウザ側の操作で
-   終了した場合も、fullscreenchange で追随して自動で隠れる */
+/* 「全画面」ボタンは左上に固定した #fsEnterBtn の1つだけ
+   （2026-11-28 統一で画面ごとのボタンは廃止）。表示だけを切り替える
+   ため、進行中のカウントダウン・再生・入力は止まらない */
+$("fsEnterBtn").addEventListener("click", onFsButton);
+/* 左上の同じ位置で「全画面」と「全画面を終了」を入れ替える。
+   全画面中は終了ボタンだけを出す。Esc やブラウザ側の操作で
+   終了した場合も、fullscreenchange で追随して自動で切り替わる */
 function syncFsExitBtn(){
   const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
   $("fsExitBtn").style.display = on ? "block" : "none";
+  $("fsEnterBtn").style.display = on ? "none" : "block";
 }
 document.addEventListener("fullscreenchange", syncFsExitBtn);
 document.addEventListener("webkitfullscreenchange", syncFsExitBtn);
@@ -2560,6 +2875,7 @@ function scrollPlaybackPlan(sw, sh){
   const allPath = cfg.direction === "diag" ? diagPathId(cfg.diagDir || "tl") : cfg.direction;
   let size = flashFontSize;
   let rects, tw, th;
+  let planOk = true;
   for(let it = 0; it < 200; it++){
     ({ rects, tw, th } = rectsFor(size));
     let ok = true;
@@ -2576,6 +2892,7 @@ function scrollPlaybackPlan(sw, sh){
         }
       }
     }
+    planOk = ok;
     if(ok || size <= 6) break;
     size = Math.max(6, Math.floor(size * 0.95) - 1);
   }
@@ -2598,13 +2915,25 @@ function scrollPlaybackPlan(sw, sh){
       });
     });
   });
-  return { size, rects, instances, guardTw: tw, guardTh: th };
+  if(scrollMode === "all") throttleAllModeStarts(instances);
+  return { size, rects, instances, guardTw: tw, guardTh: th, fits: planOk };
 }
 function flashNumbers(){
   clearTimers(); show("flashScreen");
   const stage = $("flashStage");
   const sw = stage.clientWidth || window.innerWidth, sh = stage.clientHeight || window.innerHeight;
   const plan = scrollPlaybackPlan(sw, sh);
+  if(!plan.fits){
+    /* 表示ガードの安全網: 設定読み取り時点では収まっていても、再生
+       直前に画面が小さくなっている等で、自動縮小の下限まで下げても
+       レーンに収まらない場合は、重なったりはみ出したりしたまま
+       流さず、エラーを出して設定画面へ戻る（通常は readConfig の
+       ガードで開始前に止まる） */
+    $("flashStage").innerHTML = "";
+    show("settingsScreen");
+    startError("数字が画面に収まりません。桁数・小数第何位まで・並列計算の数を減らしてください。");
+    return;
+  }
   /* レーン = 組ごとの overflow:hidden の箱。端で自然にクリップされる
      ので、数字は徐々に出入りし、隣のレーンには侵入しない */
   const laneEls = plan.rects.map(r => {
@@ -3046,14 +3375,14 @@ function renderJudgeActions(){
   if(rb) rb.addEventListener("click", () => { if(!judgeAnswerShown) retryInput(); });   // 同じ問題のまま解答画面へ（合っていた組はロックして入力し直せる）。答えを表示した後は使えない
   const hb = $("showHintBtn");
   if(hb) hb.addEventListener("click", () =>
-    showReorderConfirm("ヒントを見ますか？", () => { judgeHintShown = true; renderJudgeActions(); }));
+    showReorderConfirm("ヒントを見ますか？", () => { judgeHintShown = true; renderJudgeActions(); }, true));
   const ab = $("showAnswerBtn");
   if(ab) ab.addEventListener("click", () =>
     showReorderConfirm("答えを見ますか？", () => {
       judgeAnswerShown = true;
       renderBigAnswers(results);
       renderJudgeActions();
-    }));
+    }, true));
 }
 /* 正解を中央に大きく出す（大きさは、その問題を出したときの計算数字
    と同じを基準に、画面幅へ収まるよう調整する。ただし大きすぎると
@@ -3279,8 +3608,34 @@ function reorderWarnText(kind){
   return "この問題は順番をかえると途中マイナスになります";
 }
 let reorderYesCallback = null;
-function showReorderConfirm(message, onYes){
-  $("reorderModalText").textContent = message;
+/* 確認ポップアップ。large=true はヒント・答え・やめる確認用の
+   大きい版 (ver.20261126-2、やめる確認は ver.20261128-7 で追加):
+   本文とボタンを、くくダッシュ・計算チャレンジの
+   モーダル並み (本文 clamp(20px,5.6vw,26px)・ボタン 19px) にする。
+   並び替え警告は従来の大きさのまま。大きい版の後に
+   通常版を開いたときは、必ず通常の大きさに戻す */
+function showReorderConfirm(message, onYes, large){
+  const box = $("reorderModalBox"), txt = $("reorderModalText"),
+        row = $("reorderBtnRow"), yes = $("reorderYesBtn"),
+        no = $("reorderNoBtn");
+  if(large){
+    box.style.padding = "32px 30px";
+    txt.style.fontSize = "clamp(20px, 5.6vw, 26px)";
+    txt.style.fontWeight = "bold";
+    txt.style.marginBottom = "24px";
+    row.style.gap = "14px";
+    yes.style.fontSize = "19px"; yes.style.padding = "13px 38px";
+    no.style.fontSize = "19px"; no.style.padding = "13px 38px";
+  } else {
+    box.style.padding = "26px 24px";
+    txt.style.fontSize = "16px";
+    txt.style.fontWeight = "";
+    txt.style.marginBottom = "20px";
+    row.style.gap = "12px";
+    yes.style.fontSize = ""; yes.style.padding = "12px 34px";
+    no.style.fontSize = ""; no.style.padding = "12px 34px";
+  }
+  txt.textContent = message;
   reorderYesCallback = onYes;
   $("reorderModal").style.display = "flex";
 }
@@ -3331,9 +3686,11 @@ $("nextBtn").addEventListener("click", () => {
   if(problemIndex >= cfg.questions - 1) showResult();
   else nextProblem();
 });
-/* やめる: 確認してからトップへ戻る（速度の変動も元に戻す） */
+/* やめる: 確認してからトップへ戻る（速度の変動も元に戻す）。
+   確認はヒント・答えと同じ大きい版で出す (ver.20261128-7、
+   Personal ver.20261123-18 の横展開) */
 $("stopBtn").addEventListener("click", () =>
-  showReorderConfirm("途中ですがやめますか？", () => { resetSpeed(); goHome(); }));
+  showReorderConfirm("途中ですがやめますか？", () => { resetSpeed(); goHome(); }, true));
 $("homeBtn2").addEventListener("click", goHome);
 $("reverseBtn").addEventListener("click", () => {
   // 記録済みの数字を逆順にする（新しい数字は作らない）。並列計算では組ごとに逆順。
