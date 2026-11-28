@@ -4,7 +4,7 @@
    CACHE の版数はアプリの版数（suihaki_zan.py の APP_VERSION）と必ず
    そろえること。版数が変わると新しいキャッシュに切り替わり、古い
    キャッシュは activate のときに削除される */
-const CACHE = "suihaki-zan-20261123-8";
+const CACHE = "suihaki-zan-20261128-8";
 const ASSETS = [
   "./",
   "./index.html",
