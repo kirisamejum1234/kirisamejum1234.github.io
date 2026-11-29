@@ -306,6 +306,8 @@
 #confirmScreen select{
   border-radius:12px !important; font-weight:bold;
 }
+/* 連続出題数の選択は大きく（小さいと隣の数字を押し間違えるため） */
+#confirmQuestions{ font-size:22px; padding:10px 16px; }
 #startScreen .note,#gradeKindScreen .note,#gradeListScreen .note,#settingsScreen .note,#confirmScreen .note{ opacity:.75; }
 
 #startScreen,#gradeKindScreen,#gradeListScreen,#settingsScreen,#confirmScreen{
@@ -669,6 +671,8 @@ document.querySelectorAll(".stepbtn").forEach(btn => {
       }
       if((btn.dataset.target === "minDigits" || btn.dataset.target === "maxDigits")
          && checkedVal("decMode", "off") === "on") minV = 0;   // 桁数0は小数オンの時だけ
+      if(btn.dataset.target === "seriesCount"
+         && checkedVal("seriesMode", "off") === "on") minV = 2;   // 並列オンの間は1組にできない（マイナスで1まで下げない）
       if(v < minV) v = minV;
       if(v > maxV) v = maxV;
       el.value = String(v);
@@ -3372,6 +3376,9 @@ function renderBigAnswers(results){
 }
 function showJudge(results){
   clearTimers(); show("judgeScreen");
+  /* 「やめる」は残りの問題があるときだけ。最後の問題では出さない
+     （出題数が1のときも、最初から出ない） */
+  $("stopBtn").style.display = problemIndex >= cfg.questions - 1 ? "none" : "";
   $("judgeBigAnswer").innerHTML = "";
   const allCorrect = results.every(r => r.correct);
   if(allCorrect){ beepCorrect(); $("judgeMark").textContent = "〇"; $("judgeMark").className = "mark ok"; $("judgeText").textContent = "正解！"; }
