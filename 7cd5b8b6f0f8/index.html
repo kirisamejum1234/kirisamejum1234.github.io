@@ -176,6 +176,8 @@
     padding:14px 14px calc(14px + env(safe-area-inset-bottom)); background:#000;
   }
   .bottom-buttons button { padding:17px 6px; font-size:20px; font-weight:bold; white-space:nowrap; }
+  /* 判定画面でボタンが6個になるときは、文字を少し小さくして収める */
+  #judgeScreen .bottom-buttons.six button { font-size:17px; padding:17px 2px; }
   #judgeSpeedRow { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:20px; }
   #judgeSpeedRow button { padding:12px 18px; font-size:17px; font-weight:bold; }
   #judgeSpeedRow button.speed-sel { background:#ffd400; color:#000; font-weight:bold; }
@@ -198,6 +200,11 @@
     .bottom-buttons button { grid-column:span 2; font-size:18px; padding:16px 4px; }
     .bottom-buttons button:nth-child(4), .bottom-buttons button:nth-child(5) { grid-column:span 3; }
     #judgeScreen .screen-inner { padding-bottom:230px; }
+    /* 判定画面は「元の問題」の出し分けでボタン数が変わるため、
+       flex で折り返して各行を均等に埋める（数や表示・非表示の
+       組み合わせに左右されないように） */
+    #judgeScreen .bottom-buttons { display:flex; flex-wrap:wrap; }
+    #judgeScreen .bottom-buttons button { flex:1 1 30%; grid-column:auto; }
     #resultScreen .btnrow-settings { grid-template-columns:repeat(6,1fr); }
     #resultScreen .btnrow-settings button { grid-column:span 2; font-size:17px; padding:16px 6px; }
     #resultScreen .btnrow-settings button:nth-child(4), #resultScreen .btnrow-settings button:nth-child(5) { grid-column:span 3; }
@@ -629,6 +636,7 @@ html:has(#confirmScreen.active) body{ background:#d9f2fd; }
       <button id="sameBtn">同じ問題</button>
       <button id="reverseBtn">逆順でやる</button>
       <button id="shuffleBtn">順番を変える</button>
+      <button id="originalBtn" style="display:none">元の問題</button>
       <button id="nextBtn">次へ</button>
       <button id="stopBtn">やめる</button>
     </div>
@@ -963,12 +971,13 @@ function makeNumber(minD, maxD, vary){
   }
   if(genPlaces <= 0) return intPart;
   const p = genPlaces;
-  /* 小数オンのときの特別ルール: 一の位は必ず0にする。桁数は整数部の
-     桁数（一の位の0も1桁に数える）で、桁数1のときは整数部が0になる
-     （0.xxx の数）。例: 最小2桁・最大3桁・小数第2位までなら
-     230.5 / 20.04 / 150.32 のような数になる（PC版と同じ） */
-  if(d <= 1) intPart = 0n;
-  else intPart = BigInt(rand(10 ** (d - 2), 10 ** (d - 1) - 1)) * 10n;
+  /* 小数オンのときの特別ルール: 桁数2以上では一の位は必ず0にする。
+     桁数は整数部の桁数（一の位の0も1桁に数える）。例: 最小2桁・
+     最大3桁・小数第2位までなら 230.5 / 20.04 / 150.32 のような数に
+     なる（PC版と同じ）。桁数1のときは整数部 1〜9 のふつうの1桁で、
+     1.5 や 9.7 のような数になる。0.xxx は桁数0のときだけ */
+  if(d <= 0) intPart = 0n;
+  else if(d >= 2) intPart = BigInt(rand(10 ** (d - 2), 10 ** (d - 1) - 1)) * 10n;
   const f = rand(0, p);   // 小数部の長さ（0なら整数）
   let frac = 0n;
   if(f > 0){
@@ -1192,13 +1201,15 @@ function subPositions(mouth, count, arrange, answerMode){
 }
 function absRangeP(digits, places){
   /* 桁数 digits の数字の絶対値が取りうる範囲（拡大整数・BigInt）。
-     0ちょうどは含まない。小数オンの時は一の位が0の数字だけが出る
-     特別ルールがあるので、桁数1のときは1未満の数（整数部0）だけ、
-     桁数2以上のときは一の位が0の整数部を持つ数だけが範囲になる */
+     0ちょうどは含まない。小数オンの時は、桁数0のときは1未満の数
+     （整数部0）だけ、桁数1のときは整数部 1〜9 の数、桁数2以上の
+     ときは一の位が0の整数部を持つ数だけが範囲になる */
   if(places > 0){
     if(digits >= 2)
       return [10n ** BigInt(digits - 1 + places),
               10n ** BigInt(digits + places) - 10n ** BigInt(places + 1) + 10n ** BigInt(places) - 1n];
+    if(digits === 1)
+      return [10n ** BigInt(places), 10n ** BigInt(places + 1) - 1n];
     return [1n, 10n ** BigInt(places) - 1n];
   }
   if(digits >= 1)
@@ -1211,7 +1222,8 @@ function validCeil(x, digits, places){
   if(places <= 0) return x;
   if(x <= 0n) return absRangeP(digits, places)[0];
   const scale = 10n ** BigInt(places);
-  if(digits <= 1) return x <= scale - 1n ? x : null;
+  if(digits <= 0) return x <= scale - 1n ? x : null;
+  if(digits === 1) return x <= 10n * scale - 1n ? (x < scale ? scale : x) : null;
   const ip = x / scale;
   const loIp = 10n ** BigInt(digits - 1), hiIp = 10n ** BigInt(digits) - 10n;
   if(ip < loIp) return loIp * scale;
@@ -1225,9 +1237,13 @@ function validFloor(x, digits, places){
      無ければ null */
   if(places <= 0) return x;
   const scale = 10n ** BigInt(places);
-  if(digits <= 1){
+  if(digits <= 0){
     if(x < 1n) return null;
     return x >= scale ? scale - 1n : x;
+  }
+  if(digits === 1){
+    if(x < scale) return null;
+    return x >= 10n * scale ? 10n * scale - 1n : x;
   }
   const ip = x / scale;
   const loIp = 10n ** BigInt(digits - 1), hiIp = 10n ** BigInt(digits) - 10n;
@@ -1717,7 +1733,7 @@ function startCustom(){
     unlockAudio();
     pendingCfg.questions = parseInt(qSel.value, 10) || 1;   // 連続出題数は確認画面で選んだ値を使う
     pendingCfg.hint = checkedVal("confirmHintMode", "off") === "on";   // ヒントも確認画面で選んだ値を使う
-    cfg = pendingCfg; problemIndex = 0; records = {}; queuedSeries = null; queuedDraws = null;
+    cfg = pendingCfg; problemIndex = 0; records = {}; originalSeries = {}; queuedSeries = null; queuedDraws = null;
     dispPlaces = cfg.decOn ? cfg.decPlaces : 0;
     resetSpeed(); savedSpeed = null;   // 設定からの新規開始では保持した速度は使わない
     makeSeries();
@@ -1737,7 +1753,7 @@ function startGrade(){
             answerMode: "never", allowRepeat: true, hint: checkedVal("confirmHintMode", "off") === "on", questions: parseInt($("confirmQuestions").value, 10) || 1,
             series: 1, present: "simul", layout: "single", gradeSpec: g };
     dispPlaces = 0;
-    problemIndex = 0; records = {}; queuedSeries = null;
+    problemIndex = 0; records = {}; originalSeries = {}; queuedSeries = null;
     resetSpeed(); savedSpeed = null;   // 設定からの新規開始では保持した速度は使わない
     makeSeries();
     sessionStart = Date.now();
@@ -1794,6 +1810,7 @@ const fmt = n => {
 /* ---------- 状態 ---------- */
 let cfg = null, problemIndex = 0, currentNumbers = [], currentSeries = [], records = {}, sessionStart = null, queuedSeries = null;
 let currentDraws = null, queuedDraws = null;   // カオスの抽選（問題ごとに固定し、記録・再生でも使い回す）
+let originalSeries = {};   // 問題ごとに最初に出た数字の並び（判定画面の「元の問題」用）
 
 /* 並列計算の各組の表示位置 [(中心x比, 中心y比, セル幅比, セル高さ比, 位置ラベル), ...]
    layout: single / row（横並び）/ col（縦並び）/ tri（三角）/ square（四角）/ poly（多角形） */
@@ -3342,6 +3359,8 @@ function submitAnswer(){
     return { numbers: [...nums], answer, user, rawText, correct: user !== null && user === answer };
   });
   records[problemIndex] = { series: results, correct: results.every(r => r.correct), draws: currentDraws ? [...currentDraws] : null };
+  if(!(problemIndex in originalSeries))
+    originalSeries[problemIndex] = results.map(r => [...r.numbers]);   // 最初に出た問題の並びだけを保持する
   showJudge(results);
 }
 
@@ -3474,6 +3493,33 @@ function showJudge(results){
   }
   $("shuffleBtn").classList.toggle("btn-grey", judgeShufflePlan === "warn");
   $("reverseBtn").classList.toggle("btn-grey", !judgeReverseOk);
+  /* 「元の問題」ボタンの出し方（PC版と同じ・ユーザー指示）: 元の
+     問題のときは出さない。逆順のあとは「逆順でやる」と入れ替える
+     （もう一度押しても逆順の逆順＝元に戻るだけのため）。順番を
+     変えたあとは全部のボタンを残して「元の問題」を足す */
+  const origJ = originalSeries[problemIndex];
+  const curJ = recJ && recJ.series ? recJ.series.map(r => [...r.numbers]) : [];
+  const sameSeries = (a, b) => a.length === b.length &&
+    a.every((s, i) => s.length === b[i].length && s.every((v, j) => v === b[i][j]));
+  let attemptState = "original";
+  if(origJ && recJ && recJ.series && !sameSeries(curJ, origJ))
+    attemptState = sameSeries(curJ, origJ.map(s => [...s].reverse())) ? "reversed" : "shuffled";
+  $("originalBtn").style.display = attemptState === "original" ? "none" : "";
+  $("reverseBtn").style.display = attemptState === "reversed" ? "none" : "";
+  $("sameBtn").style.order = "1";
+  $("reverseBtn").style.order = "2";
+  $("shuffleBtn").style.order = "3";
+  $("originalBtn").style.order = attemptState === "reversed" ? "2" : "4";
+  $("nextBtn").style.order = "5";
+  $("stopBtn").style.order = "6";
+  const visibleCount = ["sameBtn", "reverseBtn", "shuffleBtn", "originalBtn", "nextBtn", "stopBtn"]
+    .filter(id => $(id).style.display !== "none").length;
+  const btnGrid = document.querySelector("#judgeScreen .bottom-buttons");
+  if(window.innerWidth > 900)
+    btnGrid.style.gridTemplateColumns = `repeat(${visibleCount},1fr)`;
+  else
+    btnGrid.style.gridTemplateColumns = "";
+  btnGrid.classList.toggle("six", visibleCount >= 6);
 }
 $("sameBtn").addEventListener("click", () => {
   pendingStart = { kind: "judge", mode: "same" };
@@ -3693,6 +3739,12 @@ $("reverseBtn").addEventListener("click", () => {
   }
   pendingStart = { kind: "judge", mode: "reverse" };
   showContinuationConfirm("逆順でやる", "judgeScreen");
+});
+$("originalBtn").addEventListener("click", () => {
+  // 最初に出た問題の並びそのままでもう一度出す。押しただけでは
+  // 始まらず、スタート画面（確認画面）を経由する
+  pendingStart = { kind: "judge", mode: "original" };
+  showContinuationConfirm("元の問題", "judgeScreen");
 });
 $("resultNewBtn").addEventListener("click", () => {
   pendingStart = { kind: "new" };
@@ -3935,7 +3987,7 @@ function nextProblem(){
    表示の時点で保持しておいた速度を使う */
 function restartNew(){
   if(!cfg) return;
-  problemIndex = 0; records = {}; queuedSeries = null; queuedDraws = null;
+  problemIndex = 0; records = {}; originalSeries = {}; queuedSeries = null; queuedDraws = null;
   makeSeries();
   carrySpeed();
   sessionStart = Date.now();
@@ -3973,6 +4025,12 @@ function execJudgeReplay(mode){
     } else if(mode === "reverse"){
       currentSeries = rec.series.map(r => [...r.numbers].reverse());
       currentNumbers = currentSeries[0] || [];
+    } else if(mode === "original"){
+      const orig = originalSeries[problemIndex];
+      if(orig){
+        currentSeries = orig.map(a => [...a]);
+        currentNumbers = currentSeries[0] || [];
+      }
     }
   }
   countdownThenFlash();
@@ -4003,6 +4061,7 @@ function restartAll(mode, queueOverride){
   queuedSeries = queue;
   problemIndex = 0;
   records = {};
+  originalSeries = {};
   sessionStart = Date.now();
   currentSeries = queue[0].map(a => [...a]);
   currentNumbers = currentSeries[0] || [];
