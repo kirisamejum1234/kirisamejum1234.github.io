@@ -164,7 +164,7 @@
   /* 判定 */
   .mark { font-size:120px; font-weight:bold; line-height:1.1; }
   .mark.ok { color:#00b84f; } .mark.ng { color:#ff5252; }
-  .judge-detail { font-size:19px; line-height:1.9; margin-top:12px; text-align:center; }
+  .judge-detail { font-size:19px; line-height:1.9; margin-top:6px; text-align:center; }
   .judge-detail .val { font-size:30px; font-weight:bold; white-space:nowrap; }
   /* 判定画面の下部エリア: 「次へ」行と4ボタン行を縦に積むので絶対に重ならない */
   .bottom-area {
@@ -178,7 +178,7 @@
   .bottom-buttons button { padding:17px 6px; font-size:20px; font-weight:bold; white-space:nowrap; }
   /* 判定画面でボタンが6個になるときは、文字を少し小さくして収める */
   #judgeScreen .bottom-buttons.six button { font-size:17px; padding:17px 2px; }
-  #judgeSpeedRow { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:20px; }
+  #judgeSpeedRow { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:10px; }
   #judgeSpeedRow button { padding:12px 18px; font-size:17px; font-weight:bold; }
   #judgeSpeedRow button.speed-sel { background:#ffd400; color:#000; font-weight:bold; }
   #judgeSpeedRow button:disabled { opacity:.4; }
@@ -589,8 +589,8 @@ html:has(#confirmScreen.active) body{ background:#d9f2fd; }
   <div style="font-size:28px;font-weight:bold" id="judgeText">正解！</div>
   <div id="judgeSpeedRow"></div>
   <div class="judge-detail" id="judgeDetail"></div>
-  <div id="judgeBigAnswer" style="text-align:center;margin-top:10px"></div>
-  <div id="judgeActionArea" style="margin-top:14px;text-align:center"></div>
+  <div id="judgeBigAnswer" style="text-align:center;margin-top:4px"></div>
+  <div id="judgeActionArea" style="margin-top:8px;text-align:center"></div>
   </div>
   <div class="bottom-area">
     <div class="bottom-buttons">
@@ -3343,19 +3343,19 @@ function renderJudgeActions(){
   const results = judgeResultsCache;
   let html = "";
   if(results.some(r => !r.correct))
-    html += `<div style="margin-bottom:16px"><button type="button" class="judge-act-btn" id="retryInputBtn"${judgeAnswerShown ? " disabled" : ""}>もう一度入力する</button></div>`;
+    html += `<div style="margin-bottom:8px"><button type="button" class="judge-act-btn" id="retryInputBtn"${judgeAnswerShown ? " disabled" : ""}>もう一度入力する</button></div>`;
   if(cfg && cfg.hint){
     if(judgeHintShown){
       if(results.length === 1){
-        html += `<div style="font-size:19px;margin-bottom:16px">ヒント： ${makeHint(results[0].answer, results[0].user)}</div>`;
+        html += `<div style="font-size:19px;margin-bottom:8px">ヒント： ${makeHint(results[0].answer, results[0].user)}</div>`;
       } else {
         const positions = layoutPositions(cfg.series, cfg.layout);
         html += results.map((r, s) =>
           `<div style="font-size:17px;margin-top:4px">${positions[s][4]}： ヒント： ${makeHint(r.answer, r.user)}</div>`).join("") +
-          `<div style="margin-bottom:16px"></div>`;
+          `<div style="margin-bottom:8px"></div>`;
       }
     } else {
-      html += `<div style="margin-bottom:16px"><button type="button" class="judge-act-btn" id="showHintBtn">ヒントを見る</button></div>`;
+      html += `<div style="margin-bottom:8px"><button type="button" class="judge-act-btn" id="showHintBtn">ヒントを見る</button></div>`;
     }
   }
   if(!judgeAnswerShown)
