@@ -3128,7 +3128,6 @@ function buildAnswerBlocks(retry){
   grid.innerHTML = "";
   grid.style.cssText = "";
   const positions = layoutPositions(cfg.series, cfg.layout);
-  const prevSeries = retry && records[problemIndex] ? (records[problemIndex].series || []) : [];
   answerBlocks = positions.map((p, s) => {
     const block = document.createElement("div");
     block.className = "ans-block";
@@ -3159,23 +3158,8 @@ function buildAnswerBlocks(retry){
     rowEl.innerHTML = '<input class="numfont ans-input" type="text" readonly inputmode="none" autocomplete="off" style="flex:1 1 0;min-width:0;width:0;margin:0;text-align:center">';
     const inp = rowEl.firstElementChild;
     block.appendChild(rowEl);
-    /* 再入力: 前回の入力をそのまま残し、合っていた組は〇印を付けて
-       ロックする（変更できない）。間違った組だけ入力し直せる */
-    const prev = prevSeries[s];
-    let locked = false;
-    if(prev && prev.user !== null && prev.user !== undefined){
-      inp.value = prev.rawText || "";
-      if(prev.correct){
-        locked = true;
-        inp.classList.add("locked");
-        if(!mark){
-          mark = document.createElement("span");
-          mark.className = "ans-mark";
-          block.insertBefore(mark, rowEl);
-        }
-        mark.textContent = "〇";
-      }
-    }
+    /* 再入力でも前回の答えは残さず、全ての欄を空にする */
+    const locked = false;
     return { block, input: inp, locked };
   });
   /* 入力欄の並びは数字の配置に合わせる（どの答えがどの組か迷わないように） */
@@ -3520,7 +3504,7 @@ function renderJudgeActions(){
     html += `<div><button type="button" class="judge-act-btn" id="showAnswerBtn">答えを見る</button></div>`;
   area.innerHTML = html;
   const rb = $("retryInputBtn");
-  if(rb) rb.addEventListener("click", () => { if(!judgeAnswerShown) showAnswer(true); });   // 同じ問題のまま解答画面へ（合っていた組は〇印つきでロック）。答えを表示した後は使えない
+  if(rb) rb.addEventListener("click", () => { if(!judgeAnswerShown) showAnswer(true); });   // 同じ問題のまま解答画面へ（前回の答えは残さず全欄空欄）。答えを表示した後は使えない
   const hb = $("showHintBtn");
   if(hb) hb.addEventListener("click", () =>
     showReorderConfirm("ヒントを見ますか？", () => { judgeHintShown = true; renderJudgeActions(); }, true));
