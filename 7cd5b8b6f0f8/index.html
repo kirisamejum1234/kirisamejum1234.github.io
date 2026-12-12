@@ -115,6 +115,10 @@
   #settingsScreen .btnrow-settings button { flex:none; width:calc(50% - 6px); max-width:250px; box-sizing:border-box; }
   #resultScreen .btnrow-settings { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; width:100%; max-width:1180px; margin-top:auto; padding-top:24px; }
   #resultScreen .btnrow-settings button { padding:17px 8px; font-size:19px; font-weight:bold; white-space:nowrap; }
+  /* 設定・リザルトのボタンはスクロールしなくても押せるよう下部に固定する */
+  #settingsScreen .btnrow-settings { position:sticky; bottom:0; z-index:5; width:100%; max-width:520px; padding:12px 0 calc(12px + env(safe-area-inset-bottom)); background:linear-gradient(to bottom, rgba(200,239,255,.92), #c8efff 35%); }
+  #resultScreen .btnrow-settings { position:sticky; bottom:0; z-index:5; padding-bottom:calc(12px + env(safe-area-inset-bottom)); background:#000; }
+  #resultScreen .screen-inner { padding-bottom:20px; }
   /* 数字表示 */
   #flashScreen, #countScreen { padding:0; }
   #countInfo { text-align:center; color:#fff; font-size:20px; margin-top:26px; }
@@ -1197,6 +1201,7 @@ function subPositions(mouth, count, arrange, answerMode){
     return pool[Math.floor(Math.random() * pool.length)];
   }
   let pos = sample();
+  if(answerMode === "mid" && count >= mouth - 1) return pos;
   for(let t = 0; t < 50 && !midOk(pos); t++) pos = sample();
   return pos;
 }
@@ -1307,6 +1312,86 @@ function subFeasible(minD, maxD, mouth, vary, answerMode, subCount, places){
   for(const d of negLens) minFinal -= absRangeP(d, places)[1];
   return minFinal <= -1n;
 }
+function widthPool(minD, maxD, mouth, vary){
+  if(!vary) return Array(mouth).fill(maxD);
+  const kinds = []; for(let d = minD; d <= maxD; d++) kinds.push(d);
+  if(!kinds.length) return Array(mouth).fill(maxD);
+  const base = Math.floor(mouth / kinds.length), extra = mouth % kinds.length;
+  const lens = [];
+  for(const d of kinds) for(let k = 0; k < base; k++) lens.push(d);
+  const desc = [...kinds].sort((a, b) => b - a);
+  for(let k = 0; k < extra; k++) lens.push(desc[k]);
+  return lens.sort((a, b) => a - b);
+}
+function subFeasibleOfficial(minD, maxD, mouth, vary, answerMode, subCount, places){
+  /* 公式に準拠でも答え条件を作れるか（PC版 _sub_feasible_official と同じ。
+     同じ桁位置の数字が口ごとに重ならない前提で、桁位置ごとに
+     条件に一番有利な数字の取り分けで判定する） */
+  if(subCount <= 0 || answerMode === "mid") return true;
+  const lens = widthPool(minD, maxD, mouth, vary);
+  const nPos = mouth - subCount;
+  const posLens = answerMode === "negative" ? lens.slice(0, nPos) : lens.slice(subCount);
+  const negLens = answerMode === "negative" ? lens.slice(nPos) : lens.slice(0, subCount);
+  const maxExp = Math.max(...lens.map(w => w + places), 0);
+  let total = 0n;
+  const countAt = (arr, e, lead) => arr.filter(w => e < w + places && (e === w + places - 1) === lead).length;
+  for(let e = 0; e < maxExp; e++){
+    const posLead = countAt(posLens, e, true);
+    let posRest = countAt(posLens, e, false);
+    const negLead = countAt(negLens, e, true);
+    let negRest = countAt(negLens, e, false);
+    if(places > 0 && e === places){
+      posRest = posLens.filter(w => w < 2 && e < w + places && e !== w + places - 1).length;
+      negRest = negLens.filter(w => w < 2 && e < w + places && e !== w + places - 1).length;
+    }
+    const nPosE = posLead + posRest, nNegE = negLead + negRest;
+    if(!nPosE && !nNegE) continue;
+    const digitsFor = (count, large, lead) => {
+      const vals = [], pool = large ? [9,8,7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7,8,9];
+      let idx = 0;
+      for(let k = 0; k < count; k++){
+        let d;
+        do { d = pool[idx % 10]; idx++; } while(k < lead && d === 0);
+        vals.push(d);
+      }
+      return vals;
+    };
+    const restDigits = (count, lead, used) => {
+      const vals = [], pool = [0,1,2,3,4,5,6,7,8,9].filter(d => !used.has(d));
+      let idx = 0;
+      for(let k = 0; k < count; k++){
+        let d;
+        do { d = pool.length ? pool[idx % pool.length] : idx % 10; idx++; } while(k < lead && d === 0);
+        vals.push(d);
+      }
+      return vals;
+    };
+    let posDigits, negDigits;
+    if(answerMode === "negative"){
+      negDigits = digitsFor(nNegE, true, negLead);
+      posDigits = restDigits(nPosE, posLead, nPosE + nNegE <= 10 ? new Set(negDigits) : new Set());
+    } else {
+      posDigits = digitsFor(nPosE, true, posLead);
+      negDigits = restDigits(nNegE, negLead, nPosE + nNegE <= 10 ? new Set(posDigits) : new Set());
+    }
+    const sum = a => a.reduce((x, y) => x + y, 0);
+    total += BigInt(sum(posDigits) - sum(negDigits)) * (10n ** BigInt(e));
+  }
+  return answerMode === "negative" ? total <= -1n : total >= 1n;
+}
+function hikiNegativePossible(minD, maxD, mouth, vary, places, numberOrder){
+  const firstLo = absRangeP(maxD + 1, places)[0];
+  const restLens = vary ? widthPool(minD, maxD, mouth - 1, true) : Array(mouth - 1).fill(minD);
+  const used = new Set();
+  let restMax = 0n, prev = null;
+  for(const d of restLens){
+    let v = absRangeP(d, places)[1];
+    if(numberOrder === "official"){ while(used.has(v)) v -= 1n; used.add(v); }
+    else if(numberOrder === "avoid" && v === prev) v -= 1n;
+    prev = v; restMax += v;
+  }
+  return restMax > firstLo;
+}
 function randBigBetween(a, b){
   const n = b - a;
   if(n <= 0n) return a;
@@ -1348,6 +1433,7 @@ function buildSubConstructive(minD, maxD, mouth, vary, answerMode, noRepeat, pos
     return new Set(a.slice(0, count));
   };
   if(positions !== null && answerMode === "mid" && !midOk(positions)) return null;
+  if(answerMode === "mid" && subCount >= mouth - 1) return null;   // 沈んだ後に戻れない
   for(let attempt = 0; attempt < 80; attempt++){
     let pos;
     if(positions !== null) pos = new Set(positions);
@@ -1504,50 +1590,84 @@ function shuffledDigits(){
   }
   return p;
 }
-function officialMagnitudes(widths){
+function officialMagnitudes(widths, signs, answerMode){
   const out = [];
-  let prevDigits = null;
+  let prevDigits = null, prevValue = null;
   for(let start = 0; start < widths.length; start += 10){
     const chunk = widths.slice(start, start + 10);
+    const chunkSigns = signs ? signs.slice(start, start + 10) : null;
     let cand = [], candDigits = [];
-    while(true){
+    for(let chunkTry = 0; chunkTry < 300; chunkTry++){
+      const fracLens = chunk.map(w => genPlaces > 0 ? rand(w <= 0 ? 1 : 0, genPlaces) : 0);
+      const build = perm => {
+        const vals = [], digitsList = [];
+        chunk.forEach((width, i) => {
+          let intDigits = [];
+          if(width > 0){
+            intDigits = officialOffsets(width).map(off => perm[(i + off) % 10]);
+            if(intDigits[0] === 0){
+              let repl = perm[(i + 5) % 10];
+              if(intDigits.includes(repl))
+                repl = [1,2,3,4,5,6,7,8,9].find(d => !intDigits.includes(d));
+              intDigits[0] = repl;
+            }
+            if(genPlaces > 0 && width >= 2) intDigits[intDigits.length - 1] = 0;
+          }
+          let intPart = 0n;
+          for(const d of intDigits) intPart = intPart * 10n + BigInt(d);
+          let value;
+          if(genPlaces <= 0){
+            value = intPart;
+          } else {
+            const places = genPlaces;
+            const seq = Array.from({length: 10}, (_, k) => perm[(i + 5 + k) % 10]);
+            let pool = seq.filter(d => !intDigits.includes(d));
+            if(width <= 0 && pool.length && pool[0] === 0){
+              const nz = pool.filter(d => d !== 0);
+              if(nz.length) pool = [nz[0], ...pool.filter(d => d !== nz[0])];
+            }
+            const fracDigits = [];
+            while(fracDigits.length < fracLens[i]){
+              if(pool.length === 0) pool = [0,1,2,3,4,5,6,7,8,9];
+              fracDigits.push(pool.shift());
+            }
+            let frac = 0n;
+            for(const d of fracDigits) frac = frac * 10n + BigInt(d);
+            frac *= 10n ** BigInt(places - fracLens[i]);
+            value = intPart * (10n ** BigInt(places)) + frac;
+            if(value === 0n) value = 10n ** BigInt(places - 1);
+          }
+          vals.push(value);
+          digitsList.push(intDigits);
+        });
+        return [vals, digitsList];
+      };
+      const score = vals => {
+        const signed = vals.map((v, i) => chunkSigns[i] > 0 ? v : -v);
+        const total = signed.reduce((a, b) => a + b, 0n);
+        if(answerMode === "negative") return total;
+        let run = 0n, minPref = null;
+        for(const v of signed){ run += v; minPref = minPref === null || run < minPref ? run : minPref; }
+        return -(minPref || 0n) * (10n ** 12n) - total;
+      };
       const perm = shuffledDigits();
-      cand = []; candDigits = [];
-      chunk.forEach((width, i) => {
-        let intDigits = [];
-        if(width > 0){
-          intDigits = officialOffsets(width).map(off => perm[(i + off) % 10]);
-          if(intDigits[0] === 0){
-            let repl = perm[(i + 5) % 10];
-            if(intDigits.includes(repl))
-              repl = [1,2,3,4,5,6,7,8,9].find(d => !intDigits.includes(d));
-            intDigits[0] = repl;
+      [cand, candDigits] = build(perm);
+      if(chunkSigns && (answerMode === "negative" || answerMode === "never")){
+        let bestScore = score(cand), improved = true, rounds = 0;
+        while(improved && rounds < 30){
+          improved = false; rounds++;
+          for(let a = 0; a < 10; a++) for(let b = a + 1; b < 10; b++){
+            [perm[a], perm[b]] = [perm[b], perm[a]];
+            const [vals, digitsList] = build(perm);
+            const sc = score(vals);
+            if(sc < bestScore){ bestScore = sc; cand = vals; candDigits = digitsList; improved = true; }
+            else [perm[a], perm[b]] = [perm[b], perm[a]];
           }
-          if(genPlaces > 0 && width >= 2) intDigits[intDigits.length - 1] = 0;
         }
-        let intPart = 0n;
-        for(const d of intDigits) intPart = intPart * 10n + BigInt(d);
-        let value;
-        if(genPlaces <= 0){
-          value = intPart;
-        } else {
-          const places = genPlaces;
-          const fracLen = rand(width <= 0 ? 1 : 0, places);
-          let pool = perm.filter(d => !intDigits.includes(d));
-          const fracDigits = [];
-          while(fracDigits.length < fracLen){
-            if(pool.length === 0) pool = shuffledDigits();
-            fracDigits.push(pool.shift());
-          }
-          let frac = 0n;
-          for(const d of fracDigits) frac = frac * 10n + BigInt(d);
-          frac *= 10n ** BigInt(places - fracLen);
-          value = intPart * (10n ** BigInt(places)) + frac;
-          if(value === 0n) value = BigInt(rand(1, 9)) * (10n ** BigInt(places - 1));
-        }
-        cand.push(value);
-        candDigits.push(intDigits);
-      });
+      }
+      const adjacentDup = cand.some((v, k) => k + 1 < cand.length && v === cand[k + 1])
+        || (prevValue !== null && cand.length && cand[0] === prevValue);
+      if(adjacentDup && chunkTry < 299) continue;
       if(prevDigits === null || candDigits.length === 0) break;
       const first = candDigits[0];
       const overlap = Math.min(prevDigits.length, first.length);
@@ -1559,6 +1679,7 @@ function officialMagnitudes(widths){
     }
     out.push(...cand);
     if(candDigits.length) prevDigits = candDigits[candDigits.length - 1];
+    if(cand.length) prevValue = cand[cand.length - 1];
   }
   return out;
 }
@@ -1568,7 +1689,8 @@ function makeProblemOfficial(minD, maxD, mouth, vary, sub, answerMode, subStyle,
     return officialMagnitudes(widths);
   }
   let best = null, bestScore = null;
-  for(let attempt = 0; attempt < 2000; attempt++){
+  const maxAttempts = (answerMode === "mid" && subCount >= mouth - 1) ? 200 : 2000;
+  for(let attempt = 0; attempt < maxAttempts; attempt++){
     let widths, positions;
     if(subStyle === "hikitsuzukeru"){
       const firstDigits = answerMode === "negative" ? maxD + 1 : maxD;
@@ -1585,7 +1707,9 @@ function makeProblemOfficial(minD, maxD, mouth, vary, sub, answerMode, subStyle,
         if(positions.size === 0) positions.add(rand(1, mouth - 1));
       }
     }
-    const magnitudes = officialMagnitudes(widths);
+    const magnitudes = attempt >= 50
+      ? officialMagnitudes(widths, Array.from({length: mouth}, (_, i) => positions.has(i) ? -1 : 1), answerMode)
+      : officialMagnitudes(widths);
     const cand = magnitudes.map((n, i) => positions.has(i) ? -n : n);
     let run = 0n;
     const prefs = cand.map(n => (run += n));
@@ -1652,7 +1776,8 @@ function makeProblem(minD, maxD, mouth, vary, sub, answerMode, noRepeat, subStyl
       positions = subPositions(mouth, subCount, subArrange, answerMode);
     let bestNeg = null, bestNever = null, bestMid = null;
     let bestNegH = null, bestNeverH = null, bestMidH = null, firstHard = null;
-    for(let attempt = 0; attempt < 1000; attempt++){
+    const maxAttempts = (answerMode === "mid" && subCount >= mouth - 1) ? 200 : 1000;
+    for(let attempt = 0; attempt < maxAttempts; attempt++){
       let cand;
       if(subStyle === "hikitsuzukeru"){
         // 最初だけ大きい桁のプラス、あとは全部マイナス
@@ -1661,7 +1786,7 @@ function makeProblem(minD, maxD, mouth, vary, sub, answerMode, noRepeat, subStyl
           const plan = digitPlan(minD, maxD, mouth - 1);
           for(const d of plan) cand.push(-makeNumber(d, d, false));
         } else {
-          for(let i = 1; i < mouth; i++) cand.push(-makeNumber(minD, maxD, vary));
+          for(let i = 1; i < mouth; i++) cand.push(-makeNumber(minD, minD, false));
         }
       } else {
         if(vary){
@@ -1833,7 +1958,21 @@ function customSummary(c){
   const digits = c.vary ? `${c.minD}〜${c.maxD}桁` : `${c.maxD}桁`;
   const timing = `全体で${c.totalSeconds}秒`;
   let s = `${digits}　${c.mouth}口　${timing}`;
-  if(c.series > 1) s += `　${c.series}組`;
+  if(c.series > 1){
+    const presentLabel = {simul: "同時に全部出す", alt: "左右と交互に出す", seq: "順番に1組ずつ出す"}[c.present] || "同時に全部出す";
+    const layoutLabel = {row: "横並び", col: "縦並び", tri: "三角", square: "四角", poly: "多角形"}[c.layout] || "";
+    s += `　${c.series}組（${presentLabel}${layoutLabel ? "・" + layoutLabel : ""}）`;
+  }
+  if(c.accelOn){
+    if(c.accelChaos) s += `　カオス±${c.accel}%`;
+    else if(c.accel){
+      const events = (c.present === "simul" || c.series <= 1) ? c.mouth : c.mouth * c.series;
+      const base = c.totalSeconds / events, r = 1 - c.accel / 100;
+      let actual = 0;
+      for(let k = 0; k < events; k++) actual += r > 0 ? base * Math.pow(r, k) : (k === 0 ? base : 0);
+      s += `　加速${c.accel}%（実際は約${actual.toFixed(1)}秒）`;
+    }
+  }
   if(c.decOn) s += `　小数第${c.decPlaces}位まで`;
   if(c.sub){
     const mode = c.answerMode === "mid" ? "途中だけマイナス" : c.answerMode === "negative" ? "答えがマイナス" : "マイナスにならない";
@@ -2424,6 +2563,15 @@ function readConfig(){
     notes.push(`最大桁数を${nm}桁に調整しました（「引き続ける・マイナスにならない」を作れるようにするためです）`);
     c.maxD = nm; $("maxDigits").value = String(nm);
   }
+  if(c.sub && c.subStyle === "hikitsuzukeru" && c.answerMode === "negative" &&
+     !hikiNegativePossible(c.minD, c.maxD, c.mouth, c.vary, hikiPlaces, c.numberOrder)){
+    let nmn = c.minD;
+    while(nmn < c.maxD && !hikiNegativePossible(nmn, c.maxD, c.mouth, c.vary, hikiPlaces, c.numberOrder)) nmn++;
+    if(nmn !== c.minD){
+      notes.push(`最小桁数を${nmn}桁に調整しました（「引き続ける・答えがマイナス」を作れるようにするためです）`);
+      c.minD = nmn; $("minDigits").value = String(nmn);
+    }
+  }
   /* 加速の範囲: 通常は -100〜99.999%（+100 では間隔が0秒になるため
      プラス側だけ上限を下げる）。カオスの時は大きさだけの 0〜100。
      範囲外は端に丸めるだけ（注意書きはしない） */
@@ -2442,28 +2590,37 @@ function readConfig(){
   if(c.sub && c.subStyle === "normal" && c.mouth >= 2){
     const v = parseInt(zenNum($("subCount").value), 10);
     const cap = c.answerMode === "never" ? c.mouth - 1 : c.mouth;
-    if(!isNaN(v) && v >= 1) subCount = Math.min(v, cap);
+    if(!isNaN(v) && v >= 1){
+      subCount = Math.min(v, cap);
+      if(subCount !== v){
+        notes.push(`引き算の口数を${subCount}つに調整しました（${c.mouth}口では${subCount}つまでです）`);
+        $("subCount").value = String(subCount);
+      }
+    }
   }
   c.subCount = subCount; c.subArrange = subArrange;
   /* ふつうの引き算で、答えの条件を原理的に満たせない組み合わせは、
      作れる値へ自動で調整する（引き続ける・マイナスにならないで
      最大桁数を上げるのと同じ考え方。まず桁数、次に引き算の数） */
+  const feasible = (mn, mx, sc) => c.numberOrder === "official"
+    ? subFeasibleOfficial(mn, mx, c.mouth, c.vary, c.answerMode, sc, hikiPlaces)
+    : subFeasible(mn, mx, c.mouth, c.vary, c.answerMode, sc, hikiPlaces);
   if(subCount > 0 && (c.answerMode === "never" || c.answerMode === "negative") &&
-     !subFeasible(c.minD, c.maxD, c.mouth, c.vary, c.answerMode, subCount, hikiPlaces)){
+     !feasible(c.minD, c.maxD, subCount)){
     const modeLabel = c.answerMode === "never" ? "マイナスにならない" : "答えがマイナス";
     let nm = c.maxD;
-    while(nm < c.maxD + 5 && !subFeasible(c.minD, nm, c.mouth, c.vary, c.answerMode, subCount, hikiPlaces)) nm++;
-    if(subFeasible(c.minD, nm, c.mouth, c.vary, c.answerMode, subCount, hikiPlaces)){
+    while(nm < c.maxD + 5 && !feasible(c.minD, nm, subCount)) nm++;
+    if(feasible(c.minD, nm, subCount)){
       notes.push(`最大桁数を${nm}桁に調整しました（「${modeLabel}」を作れるようにするためです）`);
       c.maxD = nm; $("maxDigits").value = String(nm);
     } else if(c.answerMode === "never"){
       let sc = subCount;
-      while(sc > 1 && !subFeasible(c.minD, c.maxD, c.mouth, c.vary, c.answerMode, sc, hikiPlaces)) sc--;
+      while(sc > 1 && !feasible(c.minD, c.maxD, sc)) sc--;
       subCount = sc; c.subCount = sc; $("subCount").value = String(sc);
       notes.push(`引き算の口数を${sc}つに調整しました（「${modeLabel}」を作れるようにするためです）`);
     } else {
       let sc = subCount;
-      while(sc < c.mouth - 1 && !subFeasible(c.minD, c.maxD, c.mouth, c.vary, c.answerMode, sc, hikiPlaces)) sc++;
+      while(sc < c.mouth - 1 && !feasible(c.minD, c.maxD, sc)) sc++;
       subCount = sc; c.subCount = sc; $("subCount").value = String(sc);
       notes.push(`引き算の口数を${sc}つに調整しました（「${modeLabel}」を作れるようにするためです）`);
     }
@@ -2616,8 +2773,12 @@ function loadSettings(){
   let data = null;
   try{ data = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null"); }catch(e){ data = null; }
   if(!data) return;
-  const setVal = (id, v) => { if(v !== undefined && v !== null) $(id).value = v; };
-  const setRadio = (name, v) => { if(!v) return; const r = document.querySelector(`input[name="${name}"][value="${v}"]`); if(r) r.checked = true; };
+  const setVal = (id, v) => {
+    if(v === undefined || v === null || typeof v === "boolean" || typeof v === "object") return;
+    if(String(v).trim() !== "" && isNaN(Number(v))) return;   // 壊れた保存値は読み捨てる
+    $(id).value = v;
+  };
+  const setRadio = (name, v) => { if(!v || typeof v !== "string") return; const r = document.querySelector(`input[name="${name}"][value="${v}"]`); if(r) r.checked = true; };
   setVal("subCount", data.subCount);
   // 旧バージョンの「交互」は「連続しない」に読み替える
   setRadio("subArrange", data.subArrange === "alternate" ? "separate" : data.subArrange);
@@ -2643,7 +2804,7 @@ function loadSettings(){
   setRadio("repeatMode", data.repeatMode === "on" ? "random"
     : data.repeatMode === "off" ? "avoid" : data.repeatMode);
   setRadio("presentMode", data.presentMode);
-  if(data.layoutPref){ layoutPref = data.layoutPref; setRadio("layoutMode", data.layoutPref); }
+  if(["row", "col", "shape"].includes(data.layoutPref)){ layoutPref = data.layoutPref; setRadio("layoutMode", data.layoutPref); }
   setVal("confirmQuestions", data.confirmQuestions);
   setRadio("decMode", data.decMode); setVal("decPlaces", data.decPlaces);
   applyFontChoice(data.fontChoice || "soroban");
@@ -3461,6 +3622,7 @@ function submitAnswer(){
     const answer = nums.reduce((a, b) => a + b, 0n);
     return { numbers: [...nums], answer, user, rawText, correct: user !== null && user === answer };
   });
+  lastSubmitAt = Date.now();
   records[problemIndex] = { series: results, correct: results.every(r => r.correct), draws: currentDraws ? [...currentDraws] : null };
   if(!(problemIndex in originalSeries))
     originalSeries[problemIndex] = results.map(r => [...r.numbers]);   // 最初に出た問題の並びだけを保持する
@@ -3475,6 +3637,7 @@ function fitJudgeVals(){
 }
 let judgeResultsCache = [], judgeHiddenHtml = "", judgeShownHtml = "";
 let judgeAnswerShown = false, judgeHintShown = false;
+let lastSubmitAt = 0;
 /* 判定画面の「ヒントを見る」と「答えを見る」。ヒントが上で、間を空けて
    答えを見るを置く。どちらも同じ大きさで、色は緑にしない。
    押すと「〜を見ますか？」のはい/いいえ確認を出し、いいえなら元通り、
@@ -3512,6 +3675,7 @@ function renderJudgeActions(){
   if(ab) ab.addEventListener("click", () =>
     showReorderConfirm("答えを見ますか？", () => {
       judgeAnswerShown = true;
+      ["sameBtn", "reverseBtn", "shuffleBtn", "originalBtn"].forEach(id => { $(id).disabled = true; });   // 答えを見た後のやり直しで正答率を上書きしない
       renderBigAnswers(results);
       renderJudgeActions();
     }, true));
@@ -3537,6 +3701,9 @@ function renderBigAnswers(results){
 }
 function showJudge(results){
   clearTimers(); show("judgeScreen");
+  /* 解答画面のEnter連打で判定を飛ばさないよう、表示できた時点から
+     少しの間は判定画面のEnterを受け付けない */
+  if(Date.now() - lastSubmitAt < 2000) lastSubmitAt = Date.now();
   /* 「やめる」は残りの問題があるときだけ。最後の問題では出さない
      （出題数が1のときも、最初から出ない） */
   $("stopBtn").style.display = problemIndex >= cfg.questions - 1 ? "none" : "";
@@ -3568,6 +3735,7 @@ function showJudge(results){
   judgeShownHtml = shownHtml;
   judgeAnswerShown = false;
   judgeHintShown = false;
+  ["sameBtn", "reverseBtn", "shuffleBtn", "originalBtn"].forEach(id => { $(id).disabled = false; });
   $("judgeDetail").innerHTML = hiddenHtml;
   fitJudgeVals();
   renderJudgeActions();
@@ -3888,6 +4056,7 @@ document.addEventListener("keydown", e => {
   if(e.key !== "Enter") return;
   if(e.target && e.target.closest && e.target.closest("input, button, select, textarea")) return;  // 入力欄・ボタン上のEnterは要素本来の動作に任せる
   if(!$("judgeScreen").classList.contains("active")) return;
+  if(Date.now() - lastSubmitAt < 400) return;   // 解答画面のEnter連打で判定を飛ばさない
   if(problemIndex >= cfg.questions - 1) showResult(); else nextProblem();  // Enter = 次の問題へ
 });
 
