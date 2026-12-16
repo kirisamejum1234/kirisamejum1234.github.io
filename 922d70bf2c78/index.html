@@ -215,6 +215,12 @@ html{scrollbar-width:thin;scrollbar-color:#b3ac9c transparent}
    <p class="note">レベル1が今の速さです。レベルが1つ上がるごとに、声が0.1倍ずつ早口になります（レベル2＝1.1倍、レベル3＝1.2倍…）。声の高さは変わりません。一番速いレベル21は3.0倍で、これ以上は速く再生できません。</p>
   </div>
 
+  <div class="card"><h2>キーパッド配置</h2>
+   <div class="seg" id="segPadLayout">
+    <button data-v="phone">スマホ</button><button data-v="pc">パソコン</button>
+   </div>
+  </div>
+
   <p class="ver">読み上げ算 ver. <span id="verSpan"></span></p>
   <!-- はじめる／おわるは画面下に固定して、スクロールしても押せるように -->
   <div class="actionbar">
@@ -299,7 +305,7 @@ html{scrollbar-width:thin;scrollbar-color:#b3ac9c transparent}
 
 <script>
 "use strict";
-const APP_VERSION = "20261214-1";
+const APP_VERSION = "20261216-1";
 /* ===== YOMIAGE CORE (portable: 超多機能版へ移植する区画) =====
    yomiage_core.py と同一仕様。共有テストベクトルで一致を検証する。 */
 const MAX_DIGITS = 12;
@@ -540,7 +546,7 @@ const $ = id => document.getElementById(id);
 const LS_KEY = "yomiageZanSettingsV1";
 const DEF = {persona:"female", engine:"device", vvUrl:"http://127.0.0.1:50021",
   minD:2, maxD:3, digitMode:"max", sub:"off", ansMode:"never", repeat:"off",
-  kuchi:5, qcount:1, level:1, engineByPersona:{}};
+  kuchi:5, qcount:1, level:1, padLayout:"phone", engineByPersona:{}};
 const LEVEL_MAX = 21;
 function levelTempo(){ return 1 + 0.1 * (S.level - 1); }
 let S = {...DEF};
@@ -564,6 +570,7 @@ function sanitizeSettings(s){
   out.kuchi = intIn("kuchi", 1, 20);
   out.qcount = intIn("qcount", 1, 15);
   out.level = intIn("level", 1, LEVEL_MAX);
+  out.padLayout = choice("padLayout", ["phone", "pc"]);
   if(s.engineByPersona && typeof s.engineByPersona === "object"){
     for(const [p, e] of Object.entries(s.engineByPersona)){
       if(PERSONAS[p] && ["device", "voicevox", "embedded"].includes(e))
@@ -619,7 +626,7 @@ function segSetup(id, key, onchange){
   });
 }
 function segRefresh(){
-  [["segPersona","persona"],["segEngine","engine"],["segDigitMode","digitMode"],["segSub","sub"],["segAnsMode","ansMode"],["segRepeat","repeat"]].forEach(([id, key]) => {
+  [["segPersona","persona"],["segEngine","engine"],["segDigitMode","digitMode"],["segSub","sub"],["segAnsMode","ansMode"],["segRepeat","repeat"],["segPadLayout","padLayout"]].forEach(([id, key]) => {
     $(id).querySelectorAll("button").forEach(b => b.classList.toggle("sel", b.dataset.v === String(S[key])));
   });
   $("vvBox").style.display = S.engine === "voicevox" ? "block" : "none";
@@ -1183,6 +1190,7 @@ async function startQuestion(replay){
 }
 function goAnswer(){
   stopSpeech();
+  renderPad();
   showScreen("scr-answer");
   $("ansHead").textContent = "問題 " + (qIndex + 1) + " / " + problems.length;
   $("ansPad").style.display = "grid"; $("btnClearAns").style.display = "block";
@@ -1202,6 +1210,30 @@ function goAnswer(){
   $("ansInput").value = ""; $("judgeBox").style.display = "none";
   $("ansInput").readOnly = false;
   setTimeout(() => { try{ $("ansInput").focus({preventScroll:true}); }catch(e){} }, 60);
+}
+/* キーパッドを設定の配置（スマホ／パソコン）で組み立てる。
+   スマホ: 1 2 3 / 4 5 6 / 7 8 9 / − 0 ⌫
+   パソコン（全ソフト共通基準）:
+     （空き）消す（8・9の2個分）/ 7 8 9 / 4 5 6 / 1 2 3 / 0（空き）−
+   判定はどちらも右端に縦長。 */
+function renderPad(){
+  const pad = $("ansPad");
+  const btn = (k, label, style) =>
+    "<button data-k=\"" + k + "\"" + (style ? " style=\"" + style + "\"" : "") + ">" + label + "</button>";
+  if(S.padLayout === "pc"){
+    pad.innerHTML =
+      btn("B", "消す", "grid-column:2/span 2;grid-row:1")
+      + btn("7", "7", "grid-column:1;grid-row:2") + btn("8", "8", "grid-column:2;grid-row:2") + btn("9", "9", "grid-column:3;grid-row:2")
+      + btn("4", "4", "grid-column:1;grid-row:3") + btn("5", "5", "grid-column:2;grid-row:3") + btn("6", "6", "grid-column:3;grid-row:3")
+      + btn("1", "1", "grid-column:1;grid-row:4") + btn("2", "2", "grid-column:2;grid-row:4") + btn("3", "3", "grid-column:3;grid-row:4")
+      + btn("0", "0", "grid-column:1;grid-row:5") + btn("M", "−", "grid-column:3;grid-row:5")
+      + "<button class=\"go\" data-k=\"GO\" style=\"grid-column:4;grid-row:2/span 4\">判定</button>";
+  } else {
+    pad.innerHTML =
+      ["1","2","3","4","5","6","7","8","9"].map(k => btn(k, k)).join("")
+      + btn("M", "−") + btn("0", "0") + btn("B", "⌫")
+      + "<button class=\"go\" data-k=\"GO\">判定</button>";
+  }
 }
 function ansRaw(){ return $("ansInput").value.replace(/,/g, ""); }
 function ansSet(raw){
@@ -1326,6 +1358,8 @@ segSetup("segEngine", "engine", () => {
 });
 ["segDigitMode","segSub","segAnsMode","segRepeat"].forEach((id, i) =>
   segSetup(id, ["digitMode","sub","ansMode","repeat"][i]));
+segSetup("segPadLayout", "padLayout", renderPad);
+renderPad();
 $("verSpan").textContent = APP_VERSION;
 segRefresh();
 window.__yomiageTest = {get S(){ return S; }, buildProblems, problems:() => problems, startRun, onTap};
